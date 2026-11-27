@@ -1,0 +1,31 @@
+rules:
+  - id: fleetsec-no-sql-fstring-execution
+    languages: [python]
+    severity: ERROR
+    message: >
+      Posible SQL Injection (CWE-89): no construyas consultas SQL con f-strings ni
+      concatenación directa en cursor.execute(). Usa consultas parametrizadas (?).
+      Si requiere supresión, documenta: # nosemgrep: fleetsec-no-sql-fstring-execution -- razón | YYYY-MM-DD | responsable
+    metadata:
+      cwe: "CWE-89"
+      owasp: "A03:2021 - Injection"
+      category: security
+    pattern-either:
+      - pattern: $CURSOR.execute(f"...", ...)
+      - pattern: $CURSOR.execute($QUERY + $INPUT, ...)
+
+  - id: fleetsec-no-subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: >
+      Posible OS Command Injection (CWE-78): prohibido usar shell=True en subprocess.
+      Usa listas de argumentos o librerías nativas de Python.
+      Si requiere supresión, documenta: # nosemgrep: fleetsec-no-subprocess-shell-true -- razón | YYYY-MM-DD | responsable
+    metadata:
+      cwe: "CWE-78"
+      owasp: "A03:2021 - Injection"
+      category: security
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)

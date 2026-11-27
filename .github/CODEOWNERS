@@ -1,0 +1,6 @@
+# Break-glass y controles de seguridad: requieren 2 aprobadores (Security Lead + Tech Lead)
+/.github/workflows/ @security-lead @tech-lead
+/.semgrep/ @security-lead @tech-lead
+/.gitleaks.toml @security-lead @tech-lead
+/infra/ @security-lead @tech-lead
+/Dockerfile @security-lead @tech-lead

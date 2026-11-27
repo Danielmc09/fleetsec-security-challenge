@@ -1,0 +1,24 @@
+title = "FleetSec Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "fleetsec-jwt-token"
+description = "Hardcoded JWT Token"
+regex = '''eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*'''
+tags = ["jwt", "secret"]
+
+[[rules]]
+id = "fleetsec-db-connection-string"
+description = "Database Connection String with Password"
+regex = '''(?i)(postgres|postgresql|mysql|mongodb):\/\/[^:\s]+:[^@\s]+@[^\s]+'''
+tags = ["database", "secret"]
+
+[allowlist]
+description = "Allowlist para plantillas y tests controlados"
+paths = [
+  '''^\.env\.example$''',
+  '''^tests/test_v02_jwt\.py$''',
+  '''^tests/test_v10_hardcoded_creds\.py$''',
+]
