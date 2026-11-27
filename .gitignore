@@ -11,3 +11,9 @@ __pycache__/
 *.tfstate.*
 .DS_Store
 zap-reports/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan

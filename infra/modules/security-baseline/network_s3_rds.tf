@@ -1,0 +1,292 @@
+# VPC en 2 AZs con 3 capas: public / app / data
+resource "aws_vpc" "fleetsec_vpc" {
+  cidr_block           = var.vpc_cidr
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+
+  tags = {
+    Name        = "${var.project_name}-vpc-${var.environment}"
+    Environment = var.environment
+  }
+}
+
+resource "aws_subnet" "public" {
+  count                   = length(var.azs)
+  vpc_id                  = aws_vpc.fleetsec_vpc.id
+  cidr_block              = cidrsubnet(var.vpc_cidr, 4, count.index)
+  availability_zone       = var.azs[count.index]
+  map_public_ip_on_launch = false
+
+  tags = {
+    Name = "${var.project_name}-public-${var.azs[count.index]}"
+    Tier = "public"
+  }
+}
+
+resource "aws_subnet" "app" {
+  count             = length(var.azs)
+  vpc_id            = aws_vpc.fleetsec_vpc.id
+  cidr_block        = cidrsubnet(var.vpc_cidr, 4, count.index + 4)
+  availability_zone = var.azs[count.index]
+
+  tags = {
+    Name = "${var.project_name}-app-${var.azs[count.index]}"
+    Tier = "app"
+  }
+}
+
+resource "aws_subnet" "data" {
+  count             = length(var.azs)
+  vpc_id            = aws_vpc.fleetsec_vpc.id
+  cidr_block        = cidrsubnet(var.vpc_cidr, 4, count.index + 8)
+  availability_zone = var.azs[count.index]
+
+  tags = {
+    Name = "${var.project_name}-data-${var.azs[count.index]}"
+    Tier = "data"
+  }
+}
+
+# NACL restrictiva en subred data: solo tráfico PostgreSQL (5432) desde subred app
+resource "aws_network_acl" "data_tier_nacl" {
+  vpc_id     = aws_vpc.fleetsec_vpc.id
+  subnet_ids = aws_subnet.data[*].id
+
+  ingress {
+    protocol   = "tcp"
+    rule_no    = 100
+    action     = "allow"
+    cidr_block = cidrsubnet(var.vpc_cidr, 4, 4)
+    from_port  = 5432
+    to_port    = 5432
+  }
+
+  ingress {
+    protocol   = "tcp"
+    rule_no    = 110
+    action     = "allow"
+    cidr_block = cidrsubnet(var.vpc_cidr, 4, 5)
+    from_port  = 5432
+    to_port    = 5432
+  }
+
+  egress {
+    protocol   = "tcp"
+    rule_no    = 100
+    action     = "allow"
+    cidr_block = var.vpc_cidr
+    from_port  = 1024
+    to_port    = 65535
+  }
+
+  tags = {
+    Name = "${var.project_name}-data-nacl"
+  }
+}
+
+# Security Groups: ALB permite solo 80/443; App permite solo desde ALB; DB permite solo desde App
+resource "aws_security_group" "alb_sg" {
+  name        = "${var.project_name}-alb-sg"
+  description = "Permite unicamente HTTP/HTTPS hacia el balanceador"
+  vpc_id      = aws_vpc.fleetsec_vpc.id
+
+  ingress {
+    description = "HTTP ingress"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    description = "HTTPS ingress"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    description = "Egress hacia capa app"
+    from_port   = 8000
+    to_port     = 8000
+    protocol    = "tcp"
+    cidr_blocks = [var.vpc_cidr]
+  }
+}
+
+resource "aws_security_group" "ecs_app_sg" {
+  name        = "${var.project_name}-ecs-app-sg"
+  description = "Permite trafico solo desde ALB SG"
+  vpc_id      = aws_vpc.fleetsec_vpc.id
+
+  ingress {
+    description     = "Trafico desde ALB"
+    from_port       = 8000
+    to_port         = 8000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb_sg.id]
+  }
+
+  egress {
+    description = "Egress controlado VPC"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = [var.vpc_cidr]
+  }
+}
+
+resource "aws_security_group" "rds_data_sg" {
+  name        = "${var.project_name}-rds-data-sg"
+  description = "Permite PostgreSQL 5432 unicamente desde ECS App SG"
+  vpc_id      = aws_vpc.fleetsec_vpc.id
+
+  ingress {
+    description     = "PostgreSQL desde capa app"
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.ecs_app_sg.id]
+  }
+}
+
+# S3 Block Public Access a nivel de cuenta
+resource "aws_s3_account_public_access_block" "fleetsec_account_block" {
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# Bucket de datos / telemetría con SSE-KMS (CMK s3), versionado y lifecycle a Glacier a 180 días
+resource "aws_s3_bucket" "telemetry_data" {
+  bucket        = "${var.project_name}-telemetry-data-${var.aws_account_id}"
+  force_destroy = false
+}
+
+resource "aws_s3_bucket_versioning" "telemetry_versioning" {
+  bucket = aws_s3_bucket.telemetry_data.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry_sse" {
+  bucket = aws_s3_bucket.telemetry_data.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.service_cmk["s3"].arn
+    }
+    bucket_key_enabled = true
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "telemetry_lifecycle" {
+  bucket = aws_s3_bucket.telemetry_data.id
+  rule {
+    id     = "transition-glacier-180d"
+    status = "Enabled"
+    transition {
+      days          = 180
+      storage_class = "GLACIER"
+    }
+  }
+}
+
+# Bucket de logs inmutables con Object Lock COMPLIANCE
+resource "aws_s3_bucket" "audit_logs_worm" {
+  bucket        = "${var.project_name}-audit-logs-worm-${var.aws_account_id}"
+  object_lock_enabled = true
+}
+
+resource "aws_s3_bucket_versioning" "audit_logs_versioning" {
+  bucket = aws_s3_bucket.audit_logs_worm.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_object_lock_configuration" "audit_logs_lock" {
+  bucket = aws_s3_bucket.audit_logs_worm.id
+  rule {
+    default_retention {
+      mode = "COMPLIANCE"
+      days = 365
+    }
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "audit_logs_sse" {
+  bucket = aws_s3_bucket.audit_logs_worm.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.service_cmk["s3"].arn
+    }
+  }
+}
+
+# VPC Flow Logs -> S3 + CloudWatch Logs
+resource "aws_cloudwatch_log_group" "vpc_flow_logs_cw" {
+  name              = "/aws/vpc/${var.project_name}-${var.environment}-flow-logs"
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.service_cmk["s3"].arn
+}
+
+resource "aws_flow_log" "vpc_flow_to_s3" {
+  log_destination      = aws_s3_bucket.audit_logs_worm.arn
+  log_destination_type = "s3"
+  traffic_type         = "ALL"
+  vpc_id               = aws_vpc.fleetsec_vpc.id
+}
+
+resource "aws_flow_log" "vpc_flow_to_cw" {
+  iam_role_arn         = aws_iam_role.ecs_telemetry_task_role.arn
+  log_destination      = aws_cloudwatch_log_group.vpc_flow_logs_cw.arn
+  traffic_type         = "ALL"
+  vpc_id               = aws_vpc.fleetsec_vpc.id
+}
+
+# RDS PostgreSQL Multi-AZ, cifrado CMK, sin endpoint público, backups 7 días, ssl=1 y log_connections=1
+resource "aws_db_subnet_group" "fleetsec_data_subnets" {
+  name       = "${var.project_name}-data-subnet-group"
+  subnet_ids = aws_subnet.data[*].id
+}
+
+resource "aws_db_parameter_group" "fleetsec_pg_hardened" {
+  name   = "${var.project_name}-pg16-hardened"
+  family = "postgres16"
+
+  parameter {
+    name  = "ssl"
+    value = "1"
+  }
+
+  parameter {
+    name  = "log_connections"
+    value = "1"
+  }
+}
+
+resource "aws_db_instance" "fleetsec_rds" {
+  identifier              = "${var.project_name}-db-${var.environment}"
+  engine                  = "postgres"
+  engine_version          = "16.4"
+  instance_class          = "db.r6g.large"
+  allocated_storage       = 100
+  storage_encrypted       = true
+  kms_key_id              = aws_kms_key.service_cmk["rds"].arn
+  multi_az                = true
+  publicly_accessible     = false
+  db_subnet_group_name    = aws_db_subnet_group.fleetsec_data_subnets.name
+  vpc_security_group_ids  = [aws_security_group.rds_data_sg.id]
+  parameter_group_name    = aws_db_parameter_group.fleetsec_pg_hardened.name
+  db_name                 = var.db_name
+  username                = var.db_master_username
+  manage_master_user_password = true
+  backup_retention_period = 7
+  skip_final_snapshot     = false
+  final_snapshot_identifier = "${var.project_name}-db-final-${var.environment}"
+}
