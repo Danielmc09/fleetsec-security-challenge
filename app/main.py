@@ -1,6 +1,7 @@
 from collections import defaultdict
 from contextlib import asynccontextmanager
 import ipaddress
+import logging
 from pathlib import Path
 import re
 import socket
@@ -14,6 +15,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict
 from app.database import get_connection, init_db
 from app.auth import create_access_token, get_current_user
+from app.logging_sanitizer import PIISanitizerFilter
+
+logging.basicConfig(level=logging.INFO)
+pii_filter = PIISanitizerFilter()
+logging.getLogger().addFilter(pii_filter)
+audit_logger = logging.getLogger("fleetsec.audit")
+audit_logger.addFilter(pii_filter)
 
 ALLOWED_TELEMETRY_HOSTS = {"example.com"}
 ALLOWED_CORS_ORIGINS = [
@@ -82,7 +90,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# V-09: Security Misconfiguration (CWE-942 / CWE-693) - REMEDIADO
+# V-11 (Bonus): Security Misconfiguration (CWE-942 / CWE-693) - REMEDIADO
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_CORS_ORIGINS,
@@ -108,6 +116,14 @@ class RegisterUserRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     username: str
     email: str
+
+class DriverOnboardRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    full_name: str
+    document_id: str
+    email: str
+    phone: str
+    vehicle_plate: str
 
 @app.get("/health")
 def health_check():
@@ -194,7 +210,20 @@ def download_report(file: str = Query(..., description="Nombre del archivo de re
 
     return {"file": target_path.name, "content": target_path.read_text(encoding="utf-8", errors="ignore")}
 
-# V-08: IDOR / BOLA (CWE-639) - REMEDIADO con validación de propiedad del recurso
+# V-08: Logging de PII (CWE-359 / Ley 1581) - REMEDIADO con PIISanitizerFilter
+@app.post("/api/v1/drivers/onboard", status_code=201)
+def onboard_driver(body: DriverOnboardRequest):
+    audit_logger.info(
+        "Onboarding conductor %s | cedula=%s | email=%s | phone=%s | plate=%s",
+        body.full_name,
+        body.document_id,
+        body.email,
+        body.phone,
+        body.vehicle_plate,
+    )
+    return {"status": "onboarded", "vehicle_plate": body.vehicle_plate}
+
+# V-09: IDOR / BOLA (CWE-639) - REMEDIADO con validación de propiedad del recurso
 @app.get("/api/v1/drivers/{driver_id}")
 def get_driver_profile(driver_id: int, current_user: dict = Depends(get_current_user)):
     is_privileged = current_user.get("role") in {"admin", "operator"}
@@ -216,7 +245,7 @@ def get_driver_profile(driver_id: int, current_user: dict = Depends(get_current_
         raise HTTPException(status_code=404, detail="Conductor no encontrado")
     return dict(row)
 
-# V-10: OS Command Injection (CWE-78) - REMEDIADO sin shell del SO y con validación estricta
+# V-12 (Bonus): OS Command Injection (CWE-78) - REMEDIADO sin shell del SO y con validación estricta
 @app.get("/api/v1/diagnostics/check")
 def check_host(host: str = Query(..., description="Hostname a diagnosticar")):
     if not HOSTNAME_PATTERN.fullmatch(host):
