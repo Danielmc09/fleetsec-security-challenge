@@ -1,0 +1,306 @@
+name: FleetSec DevSecOps Pipeline
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      break_glass:
+        description: "Activar modo Break-Glass de emergencia (genera Issue CRITICAL auditado)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      break_glass_reason:
+        description: "Justificación operativa del Break-Glass (requerido si break_glass=true)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+  security-events: write
+
+env:
+  IMAGE_NAME: fleetsec-telemetry-api
+  OPERATOR_PASSWORD: ${{ secrets.OPERATOR_PASSWORD || 'CiTestOperator#2026!' }}
+  DRIVER_PASSWORD: ${{ secrets.DRIVER_PASSWORD || 'CiTestDriver#2026!' }}
+  JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-jwt-secret-key-2026' }}
+
+jobs:
+  sast-and-sca:
+    name: "1. SAST (Semgrep) + SCA (Trivy FS + SBOM)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (historial completo para análisis incremental)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python con caché de dependencias
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar Semgrep y dependencias del proyecto
+        run: |
+          python -m pip install --upgrade pip
+          pip install semgrep -r requirements.txt pytest
+
+      - name: Ejecutar Semgrep (reglas seguridad + 2 reglas propias FleetSec)
+        run: |
+          semgrep scan \
+            --config p/python \
+            --config p/owasp-top-ten \
+            --config .semgrep/fleetsec-rules.yml \
+            --error \
+            --severity ERROR \
+            --severity WARNING \
+            app/
+
+      - name: Instalar Trivy
+        uses: aquasecurity/setup-trivy@v0.29.1
+        with:
+          cache: true
+
+      - name: Trivy Filesystem - Bloquear dependencias directas HIGH/CRITICAL
+        run: |
+          trivy fs . \
+            --scanners vuln \
+            --pkg-types os,library \
+            --dependency-tree \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            --ignore-unfixed
+
+      - name: Generar SBOM en formato CycloneDX JSON
+        run: |
+          trivy fs . \
+            --format cyclonedx \
+            --output sbom-cyclonedx.json
+
+      - name: Publicar artefacto SBOM CycloneDX
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx-json
+          path: sbom-cyclonedx.json
+          retention-days: 30
+
+  secrets-and-iac:
+    name: "2. Secrets (Gitleaks) + IaC (Checkov)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ejecutar Gitleaks en historial y árbol de trabajo
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+      - name: Setup Python para Checkov
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Ejecutar Checkov sobre Terraform (bloquear 0.0.0.0/0 en puertos 22 y 3389)
+        run: |
+          if [ -d "infra" ]; then
+            pip install --quiet checkov
+            checkov -d infra \
+              --check CKV_AWS_24,CKV_AWS_25,CKV_AWS_260 \
+              --compact
+          else
+            echo "Directorio infra/ aún no creado (Entregable 03). Verificación de puertos 22/3389 programada."
+          fi
+
+  container-and-tests:
+    name: "3. Container (Trivy Image) + Pytest"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verificar que Dockerfile no use imagen base :latest
+        run: |
+          if grep -iE '^\s*FROM\s+[^:\s]+(:latest|\s*$)' Dockerfile; then
+            echo "ERROR: Se detectó imagen base :latest o sin tag pinneado en Dockerfile."
+            exit 1
+          fi
+          echo "OK: Imagen base pinneada verificada."
+
+      - name: Build imagen Docker con caché de GitHub Actions
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Trivy Image - Bloquear severidad CRITICAL
+        uses: aquasecurity/setup-trivy@v0.29.1
+        with:
+          cache: true
+
+      - name: Escanear imagen construida
+        run: |
+          trivy image ${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            --severity CRITICAL \
+            --exit-code 1
+
+      - name: Ejecutar suite completa de seguridad con pytest
+        run: |
+          docker run --rm \
+            -e OPERATOR_PASSWORD="${{ env.OPERATOR_PASSWORD }}" \
+            -e DRIVER_PASSWORD="${{ env.DRIVER_PASSWORD }}" \
+            -e JWT_SECRET="${{ env.JWT_SECRET }}" \
+            ${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            python -m pytest -o cache_dir=/tmp/.pytest_cache -v
+
+  dast-zap:
+    name: "4. DAST Autenticado (OWASP ZAP + Issue security/medium)"
+    needs: [container-and-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build y levantar servicio API en staging local del runner
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: ${{ env.IMAGE_NAME }}:zap-test
+          load: true
+          cache-from: type=gha
+
+      - name: Arrancar API en segundo plano
+        run: |
+          docker run -d --name fleetsec-zap-api \
+            -p 8000:8000 \
+            -e OPERATOR_PASSWORD="${{ env.OPERATOR_PASSWORD }}" \
+            -e DRIVER_PASSWORD="${{ env.DRIVER_PASSWORD }}" \
+            -e JWT_SECRET="${{ env.JWT_SECRET }}" \
+            ${{ env.IMAGE_NAME }}:zap-test
+
+      - name: Ejecutar OWASP ZAP Automation Framework con Bearer JWT
+        id: zap_run
+        run: |
+          set +e
+          ./.zap/run_zap_dast.sh http://127.0.0.1:8000
+          ZAP_EXIT=$?
+          set -e
+          echo "zap_exit=$ZAP_EXIT" >> "$GITHUB_OUTPUT"
+
+      - name: Detener contenedor temporal de ZAP
+        if: always()
+        run: docker rm -f fleetsec-zap-api || true
+
+      - name: Crear Issue automático con label security/medium si hay alertas MEDIUM
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'zap-reports/medium_findings.json';
+            if (!fs.existsSync(path)) return;
+            const mediumAlerts = JSON.parse(fs.readFileSync(path, 'utf8'));
+            if (!Array.isArray(mediumAlerts) || mediumAlerts.length === 0) {
+              console.log('Sin hallazgos MEDIUM de ZAP.');
+              return;
+            }
+            const summary = mediumAlerts
+              .map(a => `- **${a.name}** (CWE-${a.cweid || 'N/A'}, ${a.count || 1} ocurrencias): ${a.desc || ''}`)
+              .join('\n');
+            const title = `[DAST-ZAP][MEDIUM] ${mediumAlerts.length} hallazgo(s) en commit ${context.sha.slice(0, 7)}`;
+            const body = [
+              `OWASP ZAP detectó hallazgos de severidad **MEDIUM** durante el escaneo autenticado sobre OpenAPI.`,
+              ``,
+              `**Commit:** \`${context.sha}\``,
+              `**Workflow Run:** ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              ``,
+              `### Hallazgos MEDIUM`,
+              summary
+            ].join('\n');
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+              labels: ['security/medium']
+            });
+
+      - name: Fallar pipeline si ZAP reportó HIGH o CRITICAL
+        if: steps.zap_run.outputs.zap_exit != '0'
+        run: |
+          echo "Pipeline bloqueado por hallazgos HIGH/CRITICAL o error en ZAP."
+          exit 1
+
+  break-glass-audit:
+    name: "5. Break-Glass (Issue CRITICAL + Registro Auditado)"
+    if: ${{ inputs.break_glass == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar justificación de Break-Glass
+        run: |
+          if [ -z "${{ inputs.break_glass_reason }}" ]; then
+            echo "ERROR: break_glass_reason es obligatorio cuando break_glass=true."
+            exit 1
+          fi
+
+      - name: Generar registro de auditoría de Break-Glass
+        run: |
+          mkdir -p audit-logs
+          cat << 'AUDITEOF' > audit-logs/break-glass-${{ github.run_id }}.json
+          {
+            "event": "BREAK_GLASS_ACTIVATED",
+            "timestamp_utc": "${{ github.event.head_commit.timestamp }}",
+            "actor": "${{ github.actor }}",
+            "sha": "${{ github.sha }}",
+            "reason": "${{ inputs.break_glass_reason }}",
+            "governance": "Requiere 2 aprobadores via CODEOWNERS"
+          }
+          AUDITEOF
+          cat audit-logs/break-glass-${{ github.run_id }}.json
+
+      - name: Subir evidencia de auditoría
+        uses: actions/upload-artifact@v4
+        with:
+          name: break-glass-audit-${{ github.run_id }}
+          path: audit-logs/
+          retention-days: 90
+
+      - name: Crear Issue automático CRITICAL por activación de Break-Glass
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = `[CRITICAL][BREAK-GLASS] Activación de emergencia por @${context.actor} (${context.sha.slice(0, 7)})`;
+            const body = [
+              `> **ALERTA CRÍTICA DE GOBERNANZA:** Se activó el procedimiento **Break-Glass** en el pipeline DevSecOps.`,
+              ``,
+              `- **Actor:** @${context.actor}`,
+              `- **Commit / SHA:** \`${context.sha}\``,
+              `- **Motivo declarado:** ${{ inputs.break_glass_reason }}`,
+              `- **Control requerido:** Validación de 2 aprobadores según \`.github/CODEOWNERS\` y revisión post-incidente.`,
+              `- **Run ID:** ${context.runId}`
+            ].join('\n');
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+              labels: ['CRITICAL', 'break-glass', 'security']
+            });
