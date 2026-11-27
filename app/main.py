@@ -105,6 +105,9 @@ def login(body: LoginRequest, request: Request):
     if body.username == "operator" and body.password == "FleetSec2026!":
         token = create_access_token(username=body.username, role="operator")
         return {"access_token": token, "token_type": "bearer"}
+    if body.username == "driver_1" and body.password == "Driver2026!":
+        token = create_access_token(username=body.username, role="driver")
+        return {"access_token": token, "token_type": "bearer"}
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Credenciales inválidas",
@@ -163,3 +166,25 @@ def download_report(file: str = Query(..., description="Nombre del archivo de re
         raise HTTPException(status_code=404, detail="Archivo no encontrado")
 
     return {"file": target_path.name, "content": target_path.read_text(encoding="utf-8", errors="ignore")}
+
+# V-08: IDOR / BOLA (CWE-639) - REMEDIADO con validación de propiedad del recurso
+@app.get("/api/v1/drivers/{driver_id}")
+def get_driver_profile(driver_id: int, current_user: dict = Depends(get_current_user)):
+    is_privileged = current_user.get("role") in {"admin", "operator"}
+    is_owner = current_user.get("sub") == f"driver_{driver_id}"
+    if not (is_privileged or is_owner):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No autorizado para acceder al perfil de otro conductor",
+        )
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    row = cursor.execute(
+        "SELECT id, full_name, vehicle_plate FROM drivers WHERE id = ?",
+        (driver_id,),
+    ).fetchone()
+    conn.close()
+    if not row:
+        raise HTTPException(status_code=404, detail="Conductor no encontrado")
+    return dict(row)
