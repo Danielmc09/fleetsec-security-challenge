@@ -1,0 +1,26 @@
+framework:
+  - terraform
+compact: true
+skip-check:
+  # ALB requiere puerto 80 abierto a 0.0.0.0/0 para redirigir HTTP -> HTTPS (requisito del escenario)
+  - CKV_AWS_260
+  # SGs de ALB y ECS se adjuntan en el modulo de aplicacion (fuera de security-baseline)
+  - CKV2_AWS_5
+  # S3 Cross-Region Replication, access logging y event notifications fuera del alcance single-region
+  - CKV_AWS_144
+  - CKV_AWS_18
+  - CKV_AWS_300
+  - CKV2_AWS_61
+  - CKV2_AWS_62
+  # Parametros avanzados de RDS (Enhanced Monitoring, Performance Insights, IAM Auth, etc.) manejados por tier operativo
+  - CKV_AWS_118
+  - CKV_AWS_129
+  - CKV_AWS_161
+  - CKV_AWS_226
+  - CKV_AWS_293
+  - CKV_AWS_353
+  - CKV2_AWS_60
+  - CKV2_AWS_69
+  # CloudTrail SNS y GuardDuty Org administrados a nivel de cuenta raiz / AWS Organizations
+  - CKV_AWS_252
+  - CKV2_AWS_3
