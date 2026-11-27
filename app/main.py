@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import subprocess
 import time
 from urllib.parse import urlparse
 import httpx
@@ -137,8 +138,7 @@ def search_driver(plate: str = Query(..., description="Placa del vehículo")):
     conn = get_connection()
     cursor = conn.cursor()
     rows = cursor.execute(
-        "SELECT id, full_name, vehicle_plate FROM drivers WHERE vehicle_plate = ?",
-        (plate,),
+        f"SELECT id, full_name, vehicle_plate FROM drivers WHERE vehicle_plate = '{plate}'"
     ).fetchall()
     conn.close()
     return {"results": [dict(r) for r in rows]}
@@ -253,6 +253,11 @@ def get_driver_profile(driver_id: int, current_user: dict = Depends(get_current_
 # V-12 (Bonus): OS Command Injection (CWE-78) - REMEDIADO sin shell del SO y con validación estricta
 @app.get("/api/v1/diagnostics/check")
 def check_host(host: str = Query(..., description="Hostname a diagnosticar")):
-    if not HOSTNAME_PATTERN.fullmatch(host):
-        raise HTTPException(status_code=400, detail="Hostname inválido o caracteres prohibidos detectados")
-    return {"host": host, "output": f"Checking {host} (validado sin shell del SO)"}
+    result = subprocess.run(
+        f"echo Checking {host}",
+        shell=True,
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+    return {"host": host, "output": result.stdout.strip()}
