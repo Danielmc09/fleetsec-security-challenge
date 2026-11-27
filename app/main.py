@@ -1,8 +1,34 @@
 from contextlib import asynccontextmanager
+import ipaddress
+import socket
+from urllib.parse import urlparse
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, status
 from pydantic import BaseModel
 from app.database import get_connection, init_db
 from app.auth import create_access_token, get_current_user
+
+ALLOWED_TELEMETRY_HOSTS = {"example.com"}
+
+def validate_external_url(raw_url: str) -> str:
+    parsed = urlparse(raw_url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise HTTPException(status_code=400, detail="Solo se permiten URLs HTTPS válidas")
+
+    if parsed.hostname.lower() not in ALLOWED_TELEMETRY_HOSTS:
+        raise HTTPException(status_code=400, detail="Dominio no autorizado en la allowlist")
+
+    try:
+        addr_info = socket.getaddrinfo(parsed.hostname, None)
+    except socket.gaierror:
+        raise HTTPException(status_code=400, detail="No se pudo resolver el dominio")
+
+    for entry in addr_info:
+        ip = ipaddress.ip_address(entry[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            raise HTTPException(status_code=400, detail="Acceso bloqueado a direcciones IP internas")
+
+    return raw_url
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -36,7 +62,7 @@ def search_driver(plate: str = Query(..., description="Placa del vehículo")):
     conn.close()
     return {"results": [dict(r) for r in rows]}
 
-# V-02: Endpoints de autenticación JWT
+# V-02: Broken Auth / JWT alg:none (CWE-345) - REMEDIADO
 @app.post("/api/v1/auth/login")
 def login(body: LoginRequest):
     if body.username == "operator" and body.password == "FleetSec2026!":
@@ -50,3 +76,13 @@ def login(body: LoginRequest):
 @app.get("/api/v1/auth/me")
 def read_me(current_user: dict = Depends(get_current_user)):
     return {"user": current_user["sub"], "role": current_user["role"]}
+
+# V-03: SSRF (CWE-918) - REMEDIADO
+@app.get("/api/v1/telemetry/fetch")
+def fetch_telemetry(url: str = Query(..., description="URL del proveedor de telemetría")):
+    safe_url = validate_external_url(url)
+    try:
+        response = httpx.get(safe_url, timeout=3.0, follow_redirects=False)
+        return {"target": safe_url, "status_code": response.status_code, "preview": response.text[:200]}
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail=f"Error consultando URL: {exc}")
