@@ -57,3 +57,30 @@ docker compose exec api python -m pytest -o cache_dir=/tmp/.pytest_cache -v
 ## 6. Desafíos y Próximos Pasos
 
 *(Se completará integrando los aprendizajes de los 4 entregables al finalizar).*
+---
+
+## Cumplimiento de Infraestructura AWS (Entregable 03)
+
+Validación ejecutada contra emulador local **Floci** (`terraform validate` + `terraform plan`: 78 recursos, 0 errores) y análisis estático con **Checkov** (`160 passed, 0 failed`, excepciones documentadas en `.checkov.yaml`). Evidencias en `reports/terraform_validate.txt` y `reports/checkov_output.txt`.
+
+### Matriz de Cumplimiento (CIS AWS v1.4 · ISO 27001:2022 · Ley 1581)
+
+| # | Control Implementado (Terraform) | CIS AWS v1.4 | ISO 27001:2022 | Ley 1581 (Colombia) | Estado |
+|---|---|---|---|---|---|
+| 1 | Política de contraseñas IAM (14 chars, rotación 90d, historial 24) | 1.8 – 1.9 | A.5.17 | Art. 4 (Seguridad) | **PASS** |
+| 2 | Roles IAM con mínimo privilegio (sin `AdministratorAccess` ni `*`) | 1.16 | A.5.15 / A.8.2 | Art. 4 (Acceso restringido) | **PASS** |
+| 3 | CMKs independientes en KMS (`rds`, `s3`, `ecs`) con rotación anual | 3.7 | A.8.24 | Art. 4 (Cifrado PII) | **PASS** |
+| 4 | Credenciales RDS en Secrets Manager con rotación cada 30 días | 1.12 | A.5.17 / A.8.24 | Art. 17 (Deberes del Responsable) | **PASS** |
+| 5 | S3 Block Public Access (cuenta + buckets) y cifrado SSE-KMS | 2.1.1 / 2.1.5 | A.8.24 / A.8.10 | Art. 4 (Confidencialidad) | **PASS** |
+| 6 | Bucket de auditoría WORM con Object Lock (`COMPLIANCE` 365d) | 3.6 | A.8.15 | Art. 17 (Integridad de evidencia) | **PASS** |
+| 7 | VPC 3 capas (`public`/`app`/`data`), NACLs restrictivas y Default SG cerrado | 5.1 – 5.3 | A.8.20 / A.8.22 | Art. 4 (Seguridad técnica) | **PASS** |
+| 8 | VPC Flow Logs (`ALL`) hacia S3 y CloudWatch Logs cifrado | 3.9 | A.8.15 / A.8.16 | Art. 17 (Trazabilidad) | **PASS** |
+| 9 | RDS PostgreSQL Multi-AZ, privado, cifrado CMK, `ssl=1` y `log_connections=1` | 2.3.1 / 2.3.2 | A.8.24 / A.8.13 | Art. 4 (Protección de bases de datos) | **PASS** |
+| 10 | CloudTrail multi-región + Log File Validation + 4 alarmas CIS | 3.1 – 3.10 | A.8.15 / A.8.16 | Art. 17 (Detección de incidentes) | **PASS** |
+| 11 | AWS Config Recorder + 6 Managed Rules + GuardDuty (S3/Malware) + SecurityHub | 3.5 / 4.x | A.8.16 / A.5.36 | Art. 17 (Auditoría continua) | **PASS** |
+| 12 | WAF v2 (CloudFront + ALB) con SQLi/KnownBadInputs, Rate Limit y Geo-bloqueo | N/A | A.8.20 / A.8.22 | Art. 4 (Prevención de acceso no autorizado) | **PASS** |
+
+### Decisiones WAF v2 (`BLOCK` vs `COUNT` e Impacto en VPN)
+* **`AWSManagedRulesSQLiRuleSet` y `AWSManagedRulesKnownBadInputsRuleSet` (`BLOCK`):** Bloqueo directo por alta precisión y mitigación inmediata de inyección SQL y exploits conocidos (ej. Log4Shell).
+* **`AWSManagedRulesCommonRuleSet` (`BLOCK` con excepciones en `COUNT`):** Se mantienen en `COUNT` únicamente `SizeRestrictions_BODY` (payloads JSON extensos de telemetría de flotas) y `NoUserAgent_HEADER` (dispositivos GPS/IoT embebidos que no envían `User-Agent`) para evitar falsos positivos en operación antes de afinar umbrales.
+* **Geo-restricción (`CO`, `PE`, `US`) y estrategia VPN:** Bloquea tráfico desde nodos Tor o regiones no operativas. **Impacto:** usuarios legítimos conectados mediante VPN con salida fuera de `CO/PE/US` serían bloqueados. **Estrategia de excepción:** lista blanca `aws_wafv2_ip_set.vpn_allowlist` evaluada en prioridad `0` (`ALLOW`) antes de la regla de geo-bloqueo para IPs estáticas de VPN corporativas autorizadas.
