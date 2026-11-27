@@ -1,3 +1,4 @@
+import os
 import jwt
 from fastapi.testclient import TestClient
 from app.main import app
@@ -6,7 +7,7 @@ def test_v02_legitimate_jwt_ok():
     with TestClient(app) as client:
         login_resp = client.post(
             "/api/v1/auth/login",
-            json={"username": "operator", "password": "FleetSec2026!"},
+            json={"username": "operator", "password": os.getenv("OPERATOR_PASSWORD", "LocalDevOperator#2026!")},
         )
         assert login_resp.status_code == 200
         token = login_resp.json()["access_token"]

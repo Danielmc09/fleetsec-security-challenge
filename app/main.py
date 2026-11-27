@@ -1,7 +1,9 @@
 from collections import defaultdict
 from contextlib import asynccontextmanager
+import hmac
 import ipaddress
 import logging
+import os
 from pathlib import Path
 import re
 import socket
@@ -141,14 +143,17 @@ def search_driver(plate: str = Query(..., description="Placa del vehículo")):
     conn.close()
     return {"results": [dict(r) for r in rows]}
 
-# V-02 (JWT alg:none) + V-07 (Rate Limiting CWE-307) - REMEDIADO
+# V-02 (JWT alg:none) + V-07 (Rate Limiting CWE-307) + V-10 (Hardcoded Credentials CWE-798) - REMEDIADO
 @app.post("/api/v1/auth/login")
 def login(body: LoginRequest, request: Request):
     check_login_rate_limit(request)
-    if body.username == "operator" and body.password == "FleetSec2026!":
+    operator_password = os.getenv("OPERATOR_PASSWORD")
+    driver_password = os.getenv("DRIVER_PASSWORD")
+
+    if body.username == "operator" and operator_password and hmac.compare_digest(body.password, operator_password):
         token = create_access_token(username=body.username, role="operator")
         return {"access_token": token, "token_type": "bearer"}
-    if body.username == "driver_1" and body.password == "Driver2026!":
+    if body.username == "driver_1" and driver_password and hmac.compare_digest(body.password, driver_password):
         token = create_access_token(username=body.username, role="driver")
         return {"access_token": token, "token_type": "bearer"}
     raise HTTPException(

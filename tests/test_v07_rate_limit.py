@@ -1,3 +1,4 @@
+import os
 from fastapi.testclient import TestClient
 from app.main import app
 
@@ -5,7 +6,7 @@ def test_v07_legitimate_login_ok():
     with TestClient(app) as client:
         resp = client.post(
             "/api/v1/auth/login",
-            json={"username": "operator", "password": "FleetSec2026!"},
+            json={"username": "operator", "password": os.getenv("OPERATOR_PASSWORD", "LocalDevOperator#2026!")},
             headers={"X-Forwarded-For": "10.10.10.1"},
         )
         assert resp.status_code == 200
