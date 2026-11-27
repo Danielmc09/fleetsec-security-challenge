@@ -2,6 +2,7 @@ from collections import defaultdict
 from contextlib import asynccontextmanager
 import ipaddress
 from pathlib import Path
+import re
 import socket
 import time
 from urllib.parse import urlparse
@@ -9,11 +10,19 @@ import httpx
 from defusedxml import ElementTree as DefusedET
 from defusedxml.common import DefusedXmlException
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict
 from app.database import get_connection, init_db
 from app.auth import create_access_token, get_current_user
 
 ALLOWED_TELEMETRY_HOSTS = {"example.com"}
+ALLOWED_CORS_ORIGINS = [
+    "https://app.fleetsec.co",
+    "https://admin.fleetsec.co",
+]
+HOSTNAME_PATTERN = re.compile(
+    r"^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
+)
 REPORTS_DIR = Path("/tmp/fleetsec_reports")
 LOGIN_RATE_LIMIT = 5
 LOGIN_WINDOW_SECONDS = 60
@@ -72,6 +81,24 @@ app = FastAPI(
     description="API de telemetría de flotas - Prueba Técnica Simon Movilidad",
     lifespan=lifespan,
 )
+
+# V-09: Security Misconfiguration (CWE-942 / CWE-693) - REMEDIADO
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_CORS_ORIGINS,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 class LoginRequest(BaseModel):
     username: str
@@ -188,3 +215,10 @@ def get_driver_profile(driver_id: int, current_user: dict = Depends(get_current_
     if not row:
         raise HTTPException(status_code=404, detail="Conductor no encontrado")
     return dict(row)
+
+# V-10: OS Command Injection (CWE-78) - REMEDIADO sin shell del SO y con validación estricta
+@app.get("/api/v1/diagnostics/check")
+def check_host(host: str = Query(..., description="Hostname a diagnosticar")):
+    if not HOSTNAME_PATTERN.fullmatch(host):
+        raise HTTPException(status_code=400, detail="Hostname inválido o caracteres prohibidos detectados")
+    return {"host": host, "output": f"Checking {host} (validado sin shell del SO)"}
