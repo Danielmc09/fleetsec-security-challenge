@@ -1,0 +1,25 @@
+title: Intento de Eliminacion o Deshabilitacion de AWS CloudTrail
+id: 9c2d1e44-5b6a-41d8-8f33-11a7c8902b44
+status: experimental
+description: Detecta intentos de eliminar o detener un trail de CloudTrail como tecnica de evasion y anti-forensics.
+references:
+    - https://attack.mitre.org/techniques/T1562/008/
+author: FleetSec Security Engineering
+date: 2026/11/27
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: cloudtrail.amazonaws.com
+        eventName:
+            - DeleteTrail
+            - StopLogging
+            - UpdateTrail
+    condition: selection
+falsepositives:
+    - Reconfiguracion legitima de trails de auditoria por parte del equipo de Cloud Security bajo cambio aprobado.
+level: critical

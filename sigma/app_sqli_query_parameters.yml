@@ -1,0 +1,32 @@
+title: Patrones de SQL Injection en Parametros de Query de Aplicacion
+id: 3f8e9a12-6d4b-4c2a-a519-88e4d1203c77
+status: experimental
+description: Detecta patrones comunes de SQL Injection en consultas HTTP o query strings registradas en los logs de la aplicacion.
+references:
+    - https://attack.mitre.org/techniques/T1190/
+    - https://cwe.mitre.org/data/definitions/89.html
+author: FleetSec Security Engineering
+date: 2026/11/27
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: webserver
+    service: fastapi
+detection:
+    keywords:
+        - "' or '1'='1"
+        - '" or "1"="1'
+        - '1=1'
+        - 'union select'
+        - 'union all select'
+        - 'sleep('
+        - 'benchmark('
+        - 'xp_cmdshell'
+        - 'information_schema'
+        - 'drop table'
+    condition: keywords
+falsepositives:
+    - Pruebas de seguridad autorizadas o escaneos DAST/SAST en entornos no productivos.
+    - Consultas legítimas de analítica o reportes que contengan términos SQL en texto libre.
+level: high

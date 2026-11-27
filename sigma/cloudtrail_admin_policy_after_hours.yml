@@ -1,0 +1,32 @@
+title: Adicion de Politica de Administrador a Usuario IAM Fuera de Horario Laboral
+id: 7b4c8a10-3e21-4f9b-9a12-44d8e2109f01
+status: experimental
+description: Detecta la adjuncion de AdministratorAccess o creacion de acceso de consola a usuarios IAM entre las 00:00 y 06:00 UTC.
+references:
+    - https://attack.mitre.org/techniques/T1098/
+    - https://attack.mitre.org/techniques/T1078/004/
+author: FleetSec Security Engineering
+date: 2026/11/27
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection_event:
+        eventSource: iam.amazonaws.com
+        eventName:
+            - AttachUserPolicy
+            - PutUserPolicy
+            - CreateLoginProfile
+    selection_policy:
+        requestParameters.policyArn|endswith: ':policy/AdministratorAccess'
+    selection_time:
+        '@timestamp|re': '^.*T0[0-5]:[0-5][0-9]:[0-5][0-9].*Z$'
+    condition: (selection_event and selection_time) or (selection_policy and selection_time)
+falsepositives:
+    - Ventanas de mantenimiento o despliegues automatizados programados entre 00:00 y 06:00 UTC.
+    - Rotacion de credenciales de emergencia aprobada bajo procedimiento Break-Glass.
+level: high

@@ -1,0 +1,25 @@
+title: Descarga Masiva Anomala en Bucket S3 (Posible Exfiltracion)
+id: 5a1b2c3d-7e8f-4a9b-b0c1-d2e3f4a5b6c7
+status: experimental
+description: Detecta volumen elevado de lecturas s3:GetObject (>100 eventos en ventana de 5 minutos) desde el mismo usuario IAM sobre un mismo bucket.
+references:
+    - https://attack.mitre.org/techniques/T1530/
+    - https://attack.mitre.org/techniques/T1567/002/
+author: FleetSec Security Engineering
+date: 2026/11/27
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1530
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: s3.amazonaws.com
+        eventName: GetObject
+    timeframe: 5m
+    condition: selection | count(eventID) by userIdentity.arn, requestParameters.bucketName > 100
+falsepositives:
+    - Procesos batch de ETL, respaldos o migraciones de datos autorizados sobre buckets de telemetría.
+level: high
