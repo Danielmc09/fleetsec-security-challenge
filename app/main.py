@@ -1,7 +1,9 @@
+from collections import defaultdict
 from contextlib import asynccontextmanager
 import ipaddress
 from pathlib import Path
 import socket
+import time
 from urllib.parse import urlparse
 import httpx
 from defusedxml import ElementTree as DefusedET
@@ -13,12 +15,30 @@ from app.auth import create_access_token, get_current_user
 
 ALLOWED_TELEMETRY_HOSTS = {"example.com"}
 REPORTS_DIR = Path("/tmp/fleetsec_reports")
+LOGIN_RATE_LIMIT = 5
+LOGIN_WINDOW_SECONDS = 60
+_login_attempts: dict[str, list[float]] = defaultdict(list)
 
 def init_reports_dir() -> None:
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     sample_report = REPORTS_DIR / "trip_001.txt"
     if not sample_report.exists():
         sample_report.write_text("Reporte de viaje #001 - Placa ABC-123 - Estado: Completado\n", encoding="utf-8")
+
+def check_login_rate_limit(request: Request) -> None:
+    forwarded_for = request.headers.get("X-Forwarded-For")
+    client_ip = forwarded_for.split(",")[0].strip() if forwarded_for else (request.client.host if request.client else "unknown")
+    now = time.monotonic()
+    recent = [ts for ts in _login_attempts[client_ip] if now - ts < LOGIN_WINDOW_SECONDS]
+    if len(recent) >= LOGIN_RATE_LIMIT:
+        _login_attempts[client_ip] = recent
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Demasiados intentos de inicio de sesión. Intente nuevamente más tarde.",
+            headers={"Retry-After": str(LOGIN_WINDOW_SECONDS)},
+        )
+    recent.append(now)
+    _login_attempts[client_ip] = recent
 
 def validate_external_url(raw_url: str) -> str:
     parsed = urlparse(raw_url)
@@ -78,9 +98,10 @@ def search_driver(plate: str = Query(..., description="Placa del vehículo")):
     conn.close()
     return {"results": [dict(r) for r in rows]}
 
-# V-02: Broken Auth / JWT alg:none (CWE-345) - REMEDIADO
+# V-02 (JWT alg:none) + V-07 (Rate Limiting CWE-307) - REMEDIADO
 @app.post("/api/v1/auth/login")
-def login(body: LoginRequest):
+def login(body: LoginRequest, request: Request):
+    check_login_rate_limit(request)
     if body.username == "operator" and body.password == "FleetSec2026!":
         token = create_access_token(username=body.username, role="operator")
         return {"access_token": token, "token_type": "bearer"}
