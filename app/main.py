@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 import ipaddress
+from pathlib import Path
 import socket
 from urllib.parse import urlparse
 import httpx
@@ -11,6 +12,13 @@ from app.database import get_connection, init_db
 from app.auth import create_access_token, get_current_user
 
 ALLOWED_TELEMETRY_HOSTS = {"example.com"}
+REPORTS_DIR = Path("/tmp/fleetsec_reports")
+
+def init_reports_dir() -> None:
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    sample_report = REPORTS_DIR / "trip_001.txt"
+    if not sample_report.exists():
+        sample_report.write_text("Reporte de viaje #001 - Placa ABC-123 - Estado: Completado\n", encoding="utf-8")
 
 def validate_external_url(raw_url: str) -> str:
     parsed = urlparse(raw_url)
@@ -35,6 +43,7 @@ def validate_external_url(raw_url: str) -> str:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    init_reports_dir()
     yield
 
 app = FastAPI(
@@ -119,3 +128,17 @@ def register_user(body: RegisterUserRequest):
         "role": "operator",
     }
     return {"message": "Usuario registrado", "user": user}
+
+# V-06: Path Traversal (CWE-22) - REMEDIADO con canonicalización y validación de directorio base
+@app.get("/api/v1/reports/download")
+def download_report(file: str = Query(..., description="Nombre del archivo de reporte")):
+    base_dir = REPORTS_DIR.resolve()
+    target_path = (base_dir / file).resolve()
+
+    if not target_path.is_relative_to(base_dir):
+        raise HTTPException(status_code=400, detail="Ruta de archivo inválida o fuera del directorio permitido")
+
+    if not target_path.is_file():
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
+
+    return {"file": target_path.name, "content": target_path.read_text(encoding="utf-8", errors="ignore")}
