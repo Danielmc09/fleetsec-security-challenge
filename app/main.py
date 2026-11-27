@@ -3,7 +3,9 @@ import ipaddress
 import socket
 from urllib.parse import urlparse
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from defusedxml import ElementTree as DefusedET
+from defusedxml.common import DefusedXmlException
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from pydantic import BaseModel
 from app.database import get_connection, init_db
 from app.auth import create_access_token, get_current_user
@@ -86,3 +88,19 @@ def fetch_telemetry(url: str = Query(..., description="URL del proveedor de tele
         return {"target": safe_url, "status_code": response.status_code, "preview": response.text[:200]}
     except httpx.RequestError as exc:
         raise HTTPException(status_code=502, detail=f"Error consultando URL: {exc}")
+
+# V-04: XXE (CWE-611) - REMEDIADO con defusedxml
+@app.post("/api/v1/telemetry/xml")
+async def parse_telemetry_xml(request: Request):
+    raw_body = await request.body()
+    try:
+        root = DefusedET.fromstring(
+            raw_body,
+            forbid_dtd=True,
+            forbid_entities=True,
+            forbid_external=True,
+        )
+        plate = root.findtext("plate", default="")
+        return {"plate": plate}
+    except (DefusedET.ParseError, DefusedXmlException):
+        raise HTTPException(status_code=400, detail="XML inválido o entidades externas prohibidas")
