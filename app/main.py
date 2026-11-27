@@ -6,7 +6,7 @@ import httpx
 from defusedxml import ElementTree as DefusedET
 from defusedxml.common import DefusedXmlException
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from app.database import get_connection, init_db
 from app.auth import create_access_token, get_current_user
 
@@ -47,6 +47,11 @@ app = FastAPI(
 class LoginRequest(BaseModel):
     username: str
     password: str
+
+class RegisterUserRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str
+    email: str
 
 @app.get("/health")
 def health_check():
@@ -104,3 +109,13 @@ async def parse_telemetry_xml(request: Request):
         return {"plate": plate}
     except (DefusedET.ParseError, DefusedXmlException):
         raise HTTPException(status_code=400, detail="XML inválido o entidades externas prohibidas")
+
+# V-05: Mass Assignment (CWE-915) - REMEDIADO con Pydantic extra="forbid"
+@app.post("/api/v1/users/register", status_code=201)
+def register_user(body: RegisterUserRequest):
+    user = {
+        "username": body.username,
+        "email": body.email,
+        "role": "operator",
+    }
+    return {"message": "Usuario registrado", "user": user}
