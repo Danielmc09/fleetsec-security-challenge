@@ -1,0 +1,46 @@
+env:
+  contexts:
+    - name: fleetsec-api-context
+      urls:
+        - http://127.0.0.1:8000
+      includePaths:
+        - http://127.0.0.1:8000/.*
+  parameters:
+    failOnError: false
+    failOnWarning: false
+    progressToStdout: true
+  replacer:
+    - description: "Inyectar Bearer JWT autenticado en peticiones a la API"
+      enabled: true
+      matchType: REQ_HEADER
+      matchString: Authorization
+      matchRegex: false
+      replacement: "Bearer ${FLEETSEC_JWT_TOKEN}"
+      initiators: []
+
+jobs:
+  - type: openapi
+    parameters:
+      apiUrl: http://127.0.0.1:8000/openapi.json
+      targetUrl: http://127.0.0.1:8000
+  - type: spider
+    parameters:
+      maxDuration: 2
+      maxDepth: 5
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 3
+  - type: activeScan
+    parameters:
+      maxRuleDurationInMins: 3
+      maxScanDurationInMins: 5
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/zap-reports
+      reportFile: zap-report
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk/zap-reports
+      reportFile: zap-report
