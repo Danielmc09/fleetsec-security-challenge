@@ -211,4 +211,4 @@ Durante la evaluación de seguridad sobre la API de telemetría de FleetSec S.A.
 ```bash
 docker compose exec api python -m pytest -o cache_dir=/tmp/.pytest_cache -v
 ```
-**Resultado:** `25 passed` (100% de payloads maliciosos rechazados y 100% de flujos legítimos operativos).
+**Resultado:** `27 passed` (100% de payloads maliciosos rechazados y 100% de flujos legítimos operativos).
