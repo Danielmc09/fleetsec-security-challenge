@@ -11,6 +11,8 @@ __pycache__/
 *.tfstate.*
 .DS_Store
 zap-reports/
+*.pem
+*.key
 
 # Terraform
 .terraform/

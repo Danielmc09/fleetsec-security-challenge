@@ -2,7 +2,7 @@
 
 **Organización:** FleetSec S.A.S. (Escenario Simón Movilidad)  
 **Alcance:** Evaluación de seguridad White-Box / API Security sobre `fleetsec-api` (FastAPI + SQLite + Docker no-root), explotación controlada (PoC), remediación en código y validación automatizada (`pytest`).  
-**Resultado:** **10/10** hallazgos oficiales remediados + **2** hallazgos adicionales (Bonus) — **25/25 pruebas automatizadas en verde**.
+**Resultado:** **10/10** hallazgos oficiales remediados + **2** hallazgos adicionales (Bonus) — **27/27 pruebas automatizadas en verde**.
 
 ---
 
@@ -18,7 +18,7 @@ Durante la evaluación de seguridad sobre la API de telemetría de FleetSec S.A.
 3. **Exposición de Datos Personales en Logs (`V-08`) y Acceso Horizontal entre Conductores (`V-09`):** Exponían cédulas, correos y teléfonos en texto plano, generando riesgo directo de sanción regulatoria bajo la **Ley 1581 de 2012** (notificación obligatoria a la SIC en máximo 15 días hábiles ante brecha).
 
 ### Acción Inmediata Recomendada
-* **Desplegar a producción** la versión remediada (`main`, 25/25 pruebas en verde) y **rotar de inmediato** todas las credenciales operativas y llaves JWT en AWS Secrets Manager.
+* **Desplegar a producción** la versión remediada (`main`, 27/27 pruebas en verde) y **rotar de inmediato** todas las credenciales operativas y llaves JWT en AWS Secrets Manager.
 * **Activar el pipeline DevSecOps** (Entregable 01) con SAST, SCA, DAST y Gitleaks como *quality gate* obligatorio para impedir regresiones en futuros despliegues.
 
 ---

@@ -55,7 +55,7 @@ flowchart LR
 
 - **[01 — Pipeline DevSecOps](./.github/workflows/devsecops.yml):** **Completado.** SAST (Semgrep + 2 reglas propias), SCA (Trivy FS + SBOM CycloneDX JSON), DAST autenticado con Bearer JWT (OWASP ZAP con Issue automático `security/medium`), Trivy Image (tag pinneado, bloqueando `CRITICAL`), Checkov (bloqueo de puertos `22` y `3389` en `0.0.0.0/0`), Gitleaks y Break-Glass (`CODEOWNERS` con 2 aprobadores + Issue `CRITICAL` + registro auditado). Detalles en [PIPELINE_OPTIMIZATIONS.md](./docs/PIPELINE_OPTIMIZATIONS.md).
 - **[02 — VAPT y Remediación](./docs/VAPT_REPORT.md):** **Completado.** Vulnerabilidades auditadas con PoC, remediación en código y pruebas automatizadas (`pytest`), incluyendo sanitización de PII en logs y migración de secretos a variables de entorno.
-- **[03 — Hardening AWS IaC (Terraform)](./infra/):** **Completado y validado en Floci/Docker.** Módulo `modules/security-baseline` (78 recursos planificados, `terraform validate` sin errores y Checkov `160 passed, 0 failed`), WAF v2 y matriz de cumplimiento CIS/ISO 27001/Ley 1581.
+- **[03 — Hardening AWS IaC (Terraform)](./infra/):** **Completado y validado en Floci/Docker.** Módulo `modules/security-baseline` (78 recursos planificados, `terraform validate` sin errores y Checkov `202 passed, 0 failed`), WAF v2 y matriz de cumplimiento CIS/ISO 27001/Ley 1581.
 - **[04 — Detección e IR](./ir/):** **Completado y probado en Floci.** IOCs enriquecidos y `threat_intel_set.txt`, 4 reglas Sigma en [sigma/](./sigma/), playbook CLI con *rollback* ([playbook_contencion_floci.sh](./ir/playbook_contencion_floci.sh)) y reporte IR ([INCIDENT_RESPONSE_REPORT.md](./ir/INCIDENT_RESPONSE_REPORT.md)) con MITRE ATT&CK v14, RCA, resumen para CEO y plan P1/P2/P3.
 
 ---
@@ -69,6 +69,7 @@ Las decisiones técnicas clave se documentan en [docs/adr/](./docs/adr/) bajo fo
 - **[003 — Contención Forense, Preservación de Evidencia y Adaptación a Floci](./docs/adr/ADR-003-ir-floci-contencion-y-evidencia.md)**
 - **[004 — Pipeline DevSecOps en GitHub Actions y Mecanismo Break-Glass](./docs/adr/ADR-004-devsecops-pipeline-y-break-glass.md)**
 - **[005 — Ejecución 100% Docker-First y Elección de Floci frente a LocalStack y AWS Emulator](./docs/adr/ADR-005-entorno-docker-first-y-floci.md)**
+- **[006 — Alcance de GuardDuty y SecurityHub bajo Floci](./docs/adr/ADR-006-alcance-guardduty-securityhub.md)**
 
 ---
 
@@ -90,7 +91,7 @@ Las decisiones técnicas clave se documentan en [docs/adr/](./docs/adr/) bajo fo
 
 ## Cumplimiento de Infraestructura AWS (Entregable 03)
 
-Validación ejecutada contra emulador local **Floci** (`terraform validate` + `terraform plan`: 78 recursos, 0 errores) y análisis estático con **Checkov** (`160 passed, 0 failed`, excepciones documentadas en `.checkov.yaml`). Evidencias en `reports/terraform_validate.txt` y `reports/checkov_output.txt`.
+Validación ejecutada contra emulador local **Floci** (`terraform validate` + `terraform plan`: 78 recursos, 0 errores) y análisis estático con **Checkov** (`202 passed, 0 failed`, excepciones documentadas en `.checkov.yaml`). Evidencias en `reports/terraform_validate.txt` y `reports/checkov_output.txt`.
 
 ### Matriz de Cumplimiento (CIS AWS v1.4 · ISO 27001:2022 · Ley 1581)
 
