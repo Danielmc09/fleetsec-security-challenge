@@ -30,8 +30,10 @@ def test_v08_pii_redacted_across_all_log_levels(caplog):
                     "vehicle_plate": "XYZ-987",
                 },
             )
+        audit_logger.debug("Debug trace email=carlos.ruiz@fleetsec.co phone=+573001234567")
         audit_logger.warning("Fallo temporal para email=carlos.ruiz@fleetsec.co phone=+573001234567")
         audit_logger.error("Error procesando cedula=1098765432")
+        audit_logger.critical("Fallo crítico cedula=1098765432 email=carlos.ruiz@fleetsec.co")
 
     full_logs = " ".join(record.getMessage() for record in caplog.records)
     assert "carlos.ruiz@fleetsec.co" not in full_logs, f"PII (email) expuesto en logs: {full_logs}"

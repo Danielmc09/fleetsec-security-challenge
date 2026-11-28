@@ -1,11 +1,34 @@
 from pathlib import Path
+import jwt
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 
 def test_v10_no_hardcoded_credentials_in_source():
-    source = Path("app/main.py").read_text(encoding="utf-8")
-    assert "FleetSec2026!" not in source, "Credencial hardcoded 'FleetSec2026!' detectada en app/main.py"
-    assert "Driver2026!" not in source, "Credencial hardcoded 'Driver2026!' detectada en app/main.py"
+    # Escaneo recursivo de todo app/, no solo main.py: cualquier módulo nuevo
+    # (p. ej. app/auth.py) debe quedar cubierto por el mismo chequeo.
+    for py_file in Path("app").rglob("*.py"):
+        source = py_file.read_text(encoding="utf-8")
+        assert "FleetSec2026!" not in source, f"Credencial hardcoded 'FleetSec2026!' detectada en {py_file}"
+        assert "Driver2026!" not in source, f"Credencial hardcoded 'Driver2026!' detectada en {py_file}"
+        assert "fleetsec-dev-secret-key" not in source, f"JWT secret hardcoded detectado en {py_file}"
+
+def test_v10_hardcoded_jwt_secret_fallback_is_rejected():
+    # V-10/V-02: el secreto que estaba hardcodeado como fallback en auth.py
+    # ya no debe poder firmar un token aceptado por el servidor.
+    forged_token = jwt.encode(
+        {"sub": "admin", "role": "admin"},
+        "fleetsec-dev-secret-key",
+        algorithm="HS256",
+    )
+    with TestClient(app) as client:
+        resp = client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {forged_token}"},
+        )
+        assert resp.status_code == 401, (
+            f"Secreto hardcoded 'fleetsec-dev-secret-key' todavía válido: {resp.status_code} {resp.text}"
+        )
 
 def test_v10_rotated_env_credentials_block_leaked_secret(monkeypatch):
     # Simula rotación del secreto en variables de entorno / Secrets Manager

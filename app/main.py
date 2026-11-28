@@ -45,8 +45,10 @@ def init_reports_dir() -> None:
         sample_report.write_text("Reporte de viaje #001 - Placa ABC-123 - Estado: Completado\n", encoding="utf-8")
 
 def check_login_rate_limit(request: Request) -> None:
-    forwarded_for = request.headers.get("X-Forwarded-For")
-    client_ip = forwarded_for.split(",")[0].strip() if forwarded_for else (request.client.host if request.client else "unknown")
+    # V-07: Missing Rate Limiting (CWE-307) - REMEDIADO
+    # No hay proxy de confianza configurado, así que X-Forwarded-For es
+    # rotable por el atacante y nunca se usa como clave de rate limit.
+    client_ip = request.client.host if request.client else "unknown"
     now = time.monotonic()
     recent = [ts for ts in _login_attempts[client_ip] if now - ts < LOGIN_WINDOW_SECONDS]
     if len(recent) >= LOGIN_RATE_LIMIT:

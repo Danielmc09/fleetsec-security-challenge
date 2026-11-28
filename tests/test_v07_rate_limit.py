@@ -26,3 +26,22 @@ def test_v07_brute_force_rate_limited():
 
         # El 6to intento debe ser rechazado con 429 Too Many Requests
         assert 429 in statuses, f"Missing Rate Limiting explotado: todos los intentos pasaron ({statuses})"
+
+def test_v07_xff_rotation_no_longer_bypasses_rate_limit():
+    # V-07: antes del fix, rotar X-Forwarded-For en cada intento generaba una
+    # clave de rate limit distinta y el límite nunca se alcanzaba. El fix usa
+    # request.client.host (la conexión real), así que rotar el header ya no
+    # debe evadir el bloqueo.
+    with TestClient(app) as client:
+        statuses = []
+        for i in range(6):
+            resp = client.post(
+                "/api/v1/auth/login",
+                json={"username": "operator", "password": f"wrong-pass-{i}"},
+                headers={"X-Forwarded-For": f"203.0.113.{i}"},
+            )
+            statuses.append(resp.status_code)
+
+        assert 429 in statuses, (
+            f"Bypass de rate limit vía rotación de X-Forwarded-For explotado: {statuses}"
+        )

@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.auth import create_access_token
 
-def test_v08_own_driver_profile_ok():
+def test_v09_own_driver_profile_ok():
     token = create_access_token(username="driver_1", role="driver")
     with TestClient(app) as client:
         resp = client.get(
@@ -12,7 +12,7 @@ def test_v08_own_driver_profile_ok():
         assert resp.status_code == 200
         assert resp.json()["id"] == 1
 
-def test_v08_idor_other_driver_profile_rejected():
+def test_v09_idor_other_driver_profile_rejected():
     token = create_access_token(username="driver_1", role="driver")
     with TestClient(app) as client:
         # PoC real de IDOR/BOLA: driver_1 intenta leer el perfil del conductor 2
