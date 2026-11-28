@@ -21,12 +21,13 @@ Script ejecutable en `ir/playbook_contencion_floci.sh` validado contra Floci (`h
 | **T1078.004** | *Valid Accounts: Cloud Accounts* | Login en consola desde IP Tor `185.220.101.22` (`T+00:00`) y uso de `svc-monitoring` | MFA obligatorio, bloqueo geográfico/Tor y SCP/condiciones de origen |
 | **T1098** | *Account Manipulation* | `iam:CreateLoginProfile` (`T+00:15`) y `iam:AttachUserPolicy` (`AdministratorAccess`, `T+00:22`) | Mínimo privilegio, alarma CIS 3.4 y regla Sigma de escalación IAM |
 | **T1530** | *Data from Cloud Storage* | 387 llamadas `s3:GetObject` (45.7 GB) sobre `fleetpay-prod-drivers` (`T+00:35`) | S3 Block Public Access, SSE-KMS y regla Sigma de descarga masiva |
-| **T1567.002** | *Exfiltration Over Web Service / Exfiltration Over Alternative Protocol* | ~49 GB hacia `185.220.101.22:443` (`T+01:10`) y `Trojan:EC2/DNSDataExfiltration` (`T+01:50`) | Egress restringido, GuardDuty DNS/Network y aislamiento a SG cuarentena |
+| **T1041** | *Exfiltration Over C2 Channel* | ~49 GB salientes desde `10.0.2.45` hacia `185.220.101.22:443` (`T+01:10`) | Egress restringido, bloqueo de IP en perímetro/GuardDuty y SG cuarentena |
+| **T1048** | *Exfiltration Over Alternative Protocol* | Alerta `Trojan:EC2/DNSDataExfiltration` desde `i-0abc1234def56789` (`T+01:50`) | Inspección/filtrado DNS (Route 53 Resolver DNS Firewall) y aislamiento a SG cuarentena |
 | **T1525** | *Implant Internal Image* | `ecs:RegisterTaskDefinition` con `docker.io/attacker/exfil:latest` (`T+01:40`) | Registry privado/permitido, firma/digest de imagen y control IAM en ECS |
 | **T1562.008** | *Impair Defenses: Disable or Modify Cloud Logs* | Intento de `cloudtrail:DeleteTrail` (`T+01:45`), bloqueado por SCP | SCP de protección de logs, bucket S3 Object Lock `COMPLIANCE` y regla Sigma CRITICAL |
 
 ## 3. Root Cause Analysis (RCA)
-* **Vector inicial (hipótesis justificada):** Compromiso de credenciales o sesión de consola/API asociada al entorno de monitoreo (`svc-monitoring`) desde una IP de salida Tor (`185.220.101.22`, AS213151) a `T+00:00`, consistente con la alerta de threat intelligence de credenciales AWS expuestas hace 48 horas.
+* **Vector inicial (hipótesis de trabajo, no confirmada por fuente documental):** Compromiso de credenciales o sesión de consola/API asociada al entorno de monitoreo (`svc-monitoring`) desde una IP de salida Tor (`185.220.101.22`, AS213151) a `T+00:00`. Se planteó como consistente con "la alerta de threat intelligence reportada 48h antes del incidente" mencionada en el enunciado del challenge, pero ese documento no está disponible en este repositorio ni en `ir/IOC_ANALYSIS.md` para citarla con fuente verificable — se deja marcada como hipótesis hasta confirmar esa fuente.
 * **Attack path completo:**
   1. `T+00:00`: Acceso inicial vía consola desde nodo Tor `185.220.101.22`.
   2. `T+00:15–T+00:22`: Persistencia y escalación de privilegios sobre `svc-monitoring` (`CreateLoginProfile` + `AdministratorAccess`).

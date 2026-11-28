@@ -57,7 +57,17 @@ echo "[5/5] Preservando evidencia forense (snapshot EBS + logs a bucket WORM)...
 VOL_ID=$(aws_floci ec2 describe-volumes --filters "Name=attachment.instance-id,Values=$EC2_INSTANCE_ID" --query 'Volumes[0].VolumeId' --output text 2>/dev/null || echo "vol-0abc1234def56789")
 aws_floci ec2 create-snapshot --volume-id "$VOL_ID" --description "Forensic snapshot $EC2_INSTANCE_ID incident T+02:00" \
   || echo "[WARN] Floci no soporta ec2:CreateSnapshot; en AWS real se ejecuta el snapshot EBS antes de apagar/modificar."
-aws_floci s3 mb "s3://$EVIDENCE_BUCKET" 2>/dev/null || true
+# Flujo real de AWS para habilitar Object Lock/WORM (COMPLIANCE, 365 dias):
+# `aws s3 mb` NO habilita Object Lock; se requiere create-bucket con el flag +
+# put-object-lock-configuration. Floci (emulador local) probablemente no
+# soporta --object-lock-enabled-for-bucket, por eso el aviso en vez de abortar
+# el resto del playbook (el resto de los pasos ya usa `|| true`/`|| echo` para
+# tolerar limitaciones del emulador, no `set -e` estricto paso a paso).
+aws_floci s3api create-bucket --bucket "$EVIDENCE_BUCKET" --object-lock-enabled-for-bucket \
+  || echo "[AVISO] Floci no soporta --object-lock-enabled-for-bucket; en AWS real este comando crea el bucket con Object Lock habilitado desde el origen."
+aws_floci s3api put-object-lock-configuration --bucket "$EVIDENCE_BUCKET" \
+  --object-lock-configuration '{"ObjectLockEnabled":"Enabled","Rule":{"DefaultRetention":{"Mode":"COMPLIANCE","Days":365}}}' \
+  || echo "[AVISO] No se pudo aplicar la configuracion de retencion WORM en Floci; en AWS real este paso deja el bucket en modo COMPLIANCE con retencion de 365 dias."
 printf 'incident=fleetsec-t0200\nec2=%s\niam_user=%s\nattacker_ip=185.220.101.22\n' "$EC2_INSTANCE_ID" "$IAM_USER" > /tmp/ir_chain_of_custody.txt
 docker run --rm --network host \
   -e AWS_ACCESS_KEY_ID=test \
