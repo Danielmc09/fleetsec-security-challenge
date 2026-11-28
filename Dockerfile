@@ -29,6 +29,10 @@ COPY --from=builder --chown=appuser:appgroup /opt/venv /opt/venv
 COPY --chown=appuser:appgroup app/ ./app/
 COPY --chown=appuser:appgroup tests/ ./tests/
 
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 USER appuser
 
 EXPOSE 8000

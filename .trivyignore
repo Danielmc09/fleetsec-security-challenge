@@ -1,0 +1,5 @@
+# Excepciones documentadas (Debian 12 / python:3.12.8-slim) — 2026-11-28 — Responsable: Daniel Mendieta
+# CVE-2023-45853 (zlib1g): estado will_not_fix en Debian 12; afecta a minizip, no invocado por FastAPI/Python.
+CVE-2023-45853
+# CVE-2025-7458 (libsqlite3-0): sin parche oficial disponible en Debian 12; mitigado por queries parametrizadas y entorno local/demo.
+CVE-2025-7458
