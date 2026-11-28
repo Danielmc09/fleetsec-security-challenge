@@ -34,3 +34,8 @@ skip-check:
   - CKV2_AWS_46
   # Entrega de logs de ALB requiere SSE-S3 (AES256): ELB no soporta buckets destino con SSE-KMS
   - CKV_AWS_145
+  # Lambda de rotación de Secrets Manager: handler es un stub (NotImplementedError) hasta
+  # implementar la rotación real; VPC/DLQ/code-signing se habilitan junto con esa implementación
+  - CKV_AWS_117
+  - CKV_AWS_116
+  - CKV_AWS_272

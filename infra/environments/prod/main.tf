@@ -20,6 +20,8 @@ provider "aws" {
     securityhub    = "http://localhost:4566"
     sns            = "http://localhost:4566"
     wafv2          = "http://localhost:4566"
+    lambda         = "http://localhost:4566"
+    ecs            = "http://localhost:4566"
   }
 }
 

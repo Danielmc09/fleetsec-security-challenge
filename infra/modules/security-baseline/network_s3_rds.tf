@@ -313,6 +313,19 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "audit_logs_sse" {
   }
 }
 
+# Object Lock sigue aplicando sobre el objeto aunque cambie de storage class
+resource "aws_s3_bucket_lifecycle_configuration" "audit_logs_lifecycle" {
+  bucket = aws_s3_bucket.audit_logs_worm.id
+  rule {
+    id     = "transition-glacier-180d"
+    status = "Enabled"
+    transition {
+      days          = 180
+      storage_class = "GLACIER"
+    }
+  }
+}
+
 # VPC Flow Logs -> S3 + CloudWatch Logs
 resource "aws_cloudwatch_log_group" "vpc_flow_logs_cw" {
   name              = "/aws/vpc/${var.project_name}-${var.environment}-flow-logs"
@@ -430,6 +443,18 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "alb_cloudfront_lo
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "alb_cloudfront_logs_lifecycle" {
+  bucket = aws_s3_bucket.alb_cloudfront_logs.id
+  rule {
+    id     = "transition-glacier-180d"
+    status = "Enabled"
+    transition {
+      days          = 180
+      storage_class = "GLACIER"
     }
   }
 }
