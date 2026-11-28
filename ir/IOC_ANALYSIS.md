@@ -1,5 +1,20 @@
 # Análisis de IOCs y Threat Intelligence — Incidente FleetSec (T+00:00 a T+02:00)
 
+## 0. Línea de Tiempo Consolidada (10 eventos)
+
+| T | Fuente | Evento |
+|---|---|---|
+| T+00:00 | GuardDuty | `UnauthorizedAccess:IAMUser/ConsoleLoginSuccess.B` — login desde IP Tor `185.220.101.22` (AS213151) |
+| T+00:15 | CloudTrail | `iam:CreateLoginProfile` → `svc-monitoring` |
+| T+00:22 | CloudTrail | `iam:AttachUserPolicy` → `AdministratorAccess` sobre `svc-monitoring` (escalación completada) |
+| T+00:35 | CloudTrail | `s3:GetObject` × 387 / 8 min · `fleetpay-prod-drivers` · 45.7 GB descargados |
+| T+00:58 | CloudTrail | `kms:Decrypt` × 12 sobre CMK `prod-data-key` |
+| T+01:10 | VPC Flow Logs | `10.0.2.45:39201` → `185.220.101.22:443` · 38 min · ~49 GB salientes |
+| T+01:40 | CloudTrail | `ecs:RegisterTaskDefinition` con imagen `docker.io/attacker/exfil:latest` en producción |
+| T+01:45 | CloudTrail | `cloudtrail:DeleteTrail` — **bloqueado por SCP** (intento anti-forensics) |
+| T+01:50 | GuardDuty | `Trojan:EC2/DNSDataExfiltration` — instancia `i-0abc1234def56789` |
+| T+02:00 | — | Alerta recibida. El breach lleva 2 horas activo. |
+
 ## 1. Inventario de Indicadores de Compromiso (IOCs)
 
 | Categoría | Indicador | Contexto en la Línea de Tiempo | Nivel de Confianza |
