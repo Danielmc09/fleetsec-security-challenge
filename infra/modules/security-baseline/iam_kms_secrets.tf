@@ -83,6 +83,13 @@ resource "aws_iam_role" "ecs_telemetry_task_role" {
   assume_role_policy = data.aws_iam_policy_document.ecs_task_assume_role.json
 }
 
+# Log group de la tarea ECS, cifrado con la CMK "ecs" (deja la clave en uso real, no huérfana)
+resource "aws_cloudwatch_log_group" "ecs_telemetry_logs" {
+  name              = "/ecs/${var.project_name}-telemetry-${var.environment}"
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.service_cmk["ecs"].arn
+}
+
 # Password del master user de RDS, generado y guardado solo en el secreto (nunca en el state plano del .tf)
 resource "random_password" "rds" {
   length           = 32

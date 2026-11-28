@@ -47,6 +47,91 @@ resource "aws_subnet" "data" {
   }
 }
 
+# Routing: pública -> IGW, app -> NAT (una por AZ), data -> aislada sin salida a internet
+resource "aws_internet_gateway" "fleetsec_igw" {
+  vpc_id = aws_vpc.fleetsec_vpc.id
+
+  tags = {
+    Name = "${var.project_name}-igw-${var.environment}"
+  }
+}
+
+resource "aws_eip" "nat" {
+  count  = length(var.azs)
+  domain = "vpc"
+
+  tags = {
+    Name = "${var.project_name}-nat-eip-${var.azs[count.index]}"
+  }
+}
+
+resource "aws_nat_gateway" "fleetsec_nat" {
+  count         = length(var.azs)
+  allocation_id = aws_eip.nat[count.index].id
+  subnet_id     = aws_subnet.public[count.index].id
+
+  tags = {
+    Name = "${var.project_name}-nat-${var.azs[count.index]}"
+  }
+
+  depends_on = [aws_internet_gateway.fleetsec_igw]
+}
+
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.fleetsec_vpc.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.fleetsec_igw.id
+  }
+
+  tags = {
+    Name = "${var.project_name}-public-rt"
+  }
+}
+
+resource "aws_route_table_association" "public" {
+  count          = length(var.azs)
+  subnet_id      = aws_subnet.public[count.index].id
+  route_table_id = aws_route_table.public.id
+}
+
+resource "aws_route_table" "app" {
+  count  = length(var.azs)
+  vpc_id = aws_vpc.fleetsec_vpc.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.fleetsec_nat[count.index].id
+  }
+
+  tags = {
+    Name = "${var.project_name}-app-rt-${var.azs[count.index]}"
+  }
+}
+
+resource "aws_route_table_association" "app" {
+  count          = length(var.azs)
+  subnet_id      = aws_subnet.app[count.index].id
+  route_table_id = aws_route_table.app[count.index].id
+}
+
+# Data queda en la route table default de la VPC (solo rutas locales): sin IGW ni NAT asociados,
+# por lo tanto sin salida a internet, acorde al aislamiento que ya impone data_tier_nacl.
+resource "aws_default_route_table" "fleetsec_data_default" {
+  default_route_table_id = aws_vpc.fleetsec_vpc.default_route_table_id
+
+  tags = {
+    Name = "${var.project_name}-data-rt-aislada"
+  }
+}
+
+resource "aws_route_table_association" "data" {
+  count          = length(var.azs)
+  subnet_id      = aws_subnet.data[count.index].id
+  route_table_id = aws_default_route_table.fleetsec_data_default.id
+}
+
 # NACL restrictiva en subred data: solo tráfico PostgreSQL (5432) desde subred app
 resource "aws_network_acl" "data_tier_nacl" {
   vpc_id     = aws_vpc.fleetsec_vpc.id
