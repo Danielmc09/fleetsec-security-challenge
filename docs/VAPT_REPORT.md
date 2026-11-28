@@ -29,14 +29,14 @@ Durante la evaluación de seguridad sobre la API de telemetría de FleetSec S.A.
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- | :---: |
 | **V-01** | SQL Injection | CWE-89 | A03:2021 Injection | 9.8 | Crítica | A.8.28 | Remediada |
 | **V-02** | Broken Auth (JWT `alg:none`) | CWE-345 | A07:2021 Auth Failures | 9.1 | Crítica | A.8.5 | Remediada |
-| **V-03** | Server-Side Request Forgery (SSRF) | CWE-918 | A10:2021 SSRF | 8.8 | Alta | A.8.20 / A.8.28 | Remediada |
+| **V-03** | Server-Side Request Forgery (SSRF) | CWE-918 | A10:2021 SSRF | 9.3 | Crítica | A.8.20 / A.8.28 | Remediada |
 | **V-04** | XML External Entity (XXE) | CWE-611 | A05:2021 Security Misconfig | 8.6 | Alta | A.8.28 | Remediada |
 | **V-05** | Mass Assignment | CWE-915 | A01:2021 Broken Access Control | 8.1 | Alta | A.5.15 / A.8.28 | Remediada |
 | **V-06** | Path Traversal | CWE-22 | A01:2021 Broken Access Control | 7.5 | Alta | A.5.15 / A.8.28 | Remediada |
 | **V-07** | Missing Rate Limiting | CWE-307 | A07:2021 Auth Failures | 7.5 | Alta | A.8.5 | Remediada |
-| **V-08** | Logging de PII | CWE-359 | A09:2021 Logging Failures | 7.5 | Alta | A.8.15 / A.5.34 | Remediada |
+| **V-08** | Logging de PII | CWE-359 | A09:2021 Logging Failures | 6.5 | Media | A.8.15 / A.5.34 | Remediada |
 | **V-09** | IDOR / BOLA | CWE-639 | A01:2021 Broken Access Control | 6.5 | Media | A.5.15 | Remediada |
-| **V-10** | Hardcoded Credentials | CWE-798 | A07:2021 Auth Failures | 9.0 | Crítica | A.5.17 / A.8.28 | Remediada |
+| **V-10** | Hardcoded Credentials | CWE-798 | A07:2021 Auth Failures | 9.1 | Crítica | A.5.17 / A.8.28 | Remediada |
 | **V-11** *(Bonus)* | CORS Permisivo y Falta de Security Headers | CWE-942 / CWE-693 | A05:2021 Security Misconfig | 6.5 | Media | A.8.9 / A.8.28 | Remediada |
 | **V-12** *(Bonus)* | OS Command Injection | CWE-78 | A03:2021 Injection | 9.8 | Crítica | A.8.28 | Remediada |
 
@@ -70,7 +70,7 @@ Durante la evaluación de seguridad sobre la API de telemetría de FleetSec S.A.
 
 ### V-03 — Server-Side Request Forgery (SSRF)
 * **CWE-ID:** CWE-918 | **OWASP Top 10 2021:** A10:2021 – Server-Side Request Forgery
-* **CVSS v3.1:** `8.8 (HIGH)` — `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:L/A:N`
+* **CVSS v3.1:** `9.3 (CRITICAL)` — `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:L/A:N`
 * **Endpoint:** `GET /api/v1/telemetry/fetch?url=`
 * **PoC Funcional:**
   ```bash
@@ -136,7 +136,7 @@ Durante la evaluación de seguridad sobre la API de telemetría de FleetSec S.A.
 
 ### V-08 — Logging de PII
 * **CWE-ID:** CWE-359 | **OWASP Top 10 2021:** A09:2021 – Security Logging and Monitoring Failures
-* **CVSS v3.1:** `7.5 (HIGH)` — `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N`
+* **CVSS v3.1:** `6.5 (MEDIUM)` — `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N`
 * **Endpoint:** `POST /api/v1/drivers/onboard`
 * **PoC Funcional:** Envío de payload de onboarding con cédula, correo y teléfono; verificación en `docker compose logs api` mostrando todos los campos PII en texto plano.
 * **Impacto C/I/D + Ley 1581:** Confidencialidad **Alta**, Integridad **Ninguna**, Disponibilidad **Ninguna**. Violación directa de los principios de confidencialidad y seguridad de la Ley 1581 de 2012 al persistir PII sin enmascarar en sistemas de logs.
@@ -156,7 +156,7 @@ Durante la evaluación de seguridad sobre la API de telemetría de FleetSec S.A.
 
 ### V-10 — Hardcoded Credentials
 * **CWE-ID:** CWE-798 | **OWASP Top 10 2021:** A07:2021 – Identification and Authentication Failures
-* **CVSS v3.1:** `9.0 (CRITICAL)` — `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N`
+* **CVSS v3.1:** `9.1 (CRITICAL)` — `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N`
 * **Endpoint:** `POST /api/v1/auth/login` (`app/main.py`)
 * **PoC Funcional:** Búsqueda en el repositorio (`grep -n 'FleetSec2026!' app/main.py`) y autenticación exitosa con la contraseña expuesta en texto plano obteniendo un JWT válido de operador.
 * **Impacto C/I/D + Ley 1581:** Confidencialidad **Alta**, Integridad **Alta**, Disponibilidad **Ninguna**. Compromiso inmediato de cuentas operativas por exposición del repositorio e imposibilidad de rotar secretos sin modificar código.
