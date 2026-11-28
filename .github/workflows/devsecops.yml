@@ -264,11 +264,12 @@ jobs:
       - name: Ejecutar OWASP ZAP Automation Framework con Bearer JWT
         id: zap_run
         run: |
-          set +e
-          ./.zap/run_zap_dast.sh http://127.0.0.1:8000
-          ZAP_EXIT=$?
-          set -e
-          echo "zap_exit=$ZAP_EXIT" >> "$GITHUB_OUTPUT"
+            mkdir -p zap-reports && chmod 777 zap-reports
+            set +e
+            ./.zap/run_zap_dast.sh http://127.0.0.1:8000
+            ZAP_EXIT=$?
+            set -e
+            echo "zap_exit=$ZAP_EXIT" >> "$GITHUB_OUTPUT"
 
       - name: Detener contenedor temporal de ZAP
         if: always()
