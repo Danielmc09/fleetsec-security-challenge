@@ -30,10 +30,18 @@ fi
 sed "s|\${FLEETSEC_JWT_TOKEN}|${TOKEN}|g" .zap/zap-baseline-plan.yaml > "${OUT_DIR}/active-plan.yaml"
 
 echo "[*] Ejecutando OWASP ZAP Automation Framework..."
+set +e
 docker run --rm --network host \
   -v "${OUT_DIR}:/zap/wrk/zap-reports:rw" \
   ghcr.io/zaproxy/zaproxy:stable \
   zap.sh -cmd -autorun /zap/wrk/zap-reports/active-plan.yaml
+ZAP_RC=$?
+set -e
+
+if [ "$ZAP_RC" -ne 0 ] && [ "$ZAP_RC" -ne 2 ]; then
+  echo "[-] ZAP falló con código de salida $ZAP_RC"
+  exit "$ZAP_RC"
+fi
 
 echo "[*] Evaluando severidades en zap-report.json..."
 python3 - << 'PYEOF'
