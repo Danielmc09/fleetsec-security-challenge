@@ -1,0 +1,8 @@
+{
+  "event": "BREAK_GLASS_ACTIVATED",
+  "timestamp_utc": "",
+  "actor": "Danielmc09",
+  "sha": "f58cbd844b19a3932b18de9b3fe3cc4eb194cec3",
+  "reason": "Prueba controlada de gobernanza y auditoria Break-Glass",
+  "governance": "Requiere 2 aprobadores via CODEOWNERS"
+}
