@@ -66,8 +66,9 @@ jobs:
             app/
 
       - name: Instalar Trivy
-        uses: aquasecurity/setup-trivy@v0.29.1
+        uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241
         with:
+          version: v0.68.2
           cache: true
 
       - name: Trivy Filesystem - Generar reporte JSON (sin ignorar vulnerabilidades sin parche)
@@ -199,8 +200,9 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Trivy Image - Bloquear severidad CRITICAL
-        uses: aquasecurity/setup-trivy@v0.29.1
+        uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241
         with:
+          version: v0.68.2
           cache: true
 
       - name: Escanear imagen construida
@@ -334,22 +336,26 @@ jobs:
           fetch-depth: 0
 
       - name: Validar justificación de Break-Glass
+        env:
+          BREAK_GLASS_REASON: ${{ inputs.break_glass_reason }}
         run: |
-          if [ -z "${{ inputs.break_glass_reason }}" ]; then
+          if [ -z "$BREAK_GLASS_REASON" ]; then
             echo "ERROR: break_glass_reason es obligatorio cuando break_glass=true."
             exit 1
           fi
 
       - name: Generar registro de auditoría de Break-Glass
+        env:
+          BREAK_GLASS_REASON: ${{ inputs.break_glass_reason }}
         run: |
           mkdir -p audit-logs
-          cat << 'AUDITEOF' > audit-logs/break-glass-${{ github.run_id }}.json
+          cat << AUDITEOF > audit-logs/break-glass-${{ github.run_id }}.json
           {
             "event": "BREAK_GLASS_ACTIVATED",
             "timestamp_utc": "${{ github.event.head_commit.timestamp }}",
             "actor": "${{ github.actor }}",
             "sha": "${{ github.sha }}",
-            "reason": "${{ inputs.break_glass_reason }}",
+            "reason": $(printf '%s' "$BREAK_GLASS_REASON" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))'),
             "governance": "Requiere 2 aprobadores via CODEOWNERS"
           }
           AUDITEOF
@@ -372,6 +378,8 @@ jobs:
 
       - name: Crear Issue automático CRITICAL por activación de Break-Glass
         uses: actions/github-script@v7
+        env:
+          BREAK_GLASS_REASON: ${{ inputs.break_glass_reason }}
         with:
           script: |
             const title = `[CRITICAL][BREAK-GLASS] Activación de emergencia por @${context.actor} (${context.sha.slice(0, 7)})`;
@@ -380,7 +388,7 @@ jobs:
               ``,
               `- **Actor:** @${context.actor}`,
               `- **Commit / SHA:** \`${context.sha}\``,
-              `- **Motivo declarado:** ${{ inputs.break_glass_reason }}`,
+              `- **Motivo declarado:** ${process.env.BREAK_GLASS_REASON}`,
               `- **Control requerido:** Validación de 2 aprobadores según \`.github/CODEOWNERS\` y revisión post-incidente.`,
               `- **Run ID:** ${context.runId}`
             ].join('\n');
