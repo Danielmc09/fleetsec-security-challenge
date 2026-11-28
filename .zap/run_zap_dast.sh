@@ -17,6 +17,9 @@ for i in $(seq 1 30); do
   sleep 1
 done
 
+echo "[*] Descargando OpenAPI spec para medir cobertura luego del escaneo ..."
+curl -sf "${TARGET_URL}/openapi.json" -o "${OUT_DIR}/openapi.json"
+
 echo "[*] Obteniendo Bearer JWT desde /api/v1/auth/login ..."
 TOKEN=$(curl -sf -X POST "${TARGET_URL}/api/v1/auth/login" \
   -H "Content-Type: application/json" \
@@ -68,6 +71,46 @@ print(f"[+] Hallazgos HIGH/CRITICAL: {len(high_or_crit)} | MEDIUM: {len(medium)}
 
 with open(os.path.join("zap-reports", "medium_findings.json"), "w", encoding="utf-8") as mf:
     json.dump(medium, mf, indent=2)
+
+print("[*] Calculando cobertura DAST vs. OpenAPI spec...")
+openapi_path = os.path.join("zap-reports", "openapi.json")
+if not os.path.exists(openapi_path):
+    print("[-] No se encontró openapi.json, no se puede calcular cobertura.")
+else:
+    import re
+    from urllib.parse import urlparse
+
+    with open(openapi_path, encoding="utf-8") as f:
+        spec_paths = list(json.load(f).get("paths", {}).keys())
+
+    # Cada path del spec (ej. /api/v1/vehicles/{id}) se vuelve una regex,
+    # reemplazando los parámetros {x} por un segmento cualquiera.
+    def path_to_regex(path):
+        escaped = re.escape(path)
+        escaped = re.sub(r"\\\{[^}]+\\\}", r"[^/]+", escaped)
+        return re.compile(f"^{escaped}/?$")
+
+    patterns = {p: path_to_regex(p) for p in spec_paths}
+
+    # Universo de URIs vistas: todas las instancias de TODOS los riesgos
+    # (incluye Informational), ya que el passive scan de ZAP etiqueta con al
+    # menos una alerta informational casi toda respuesta -- es el proxy
+    # disponible sin exponer la API de ZAP para un log de tráfico completo.
+    seen_paths = set()
+    for alert in alerts:
+        for instance in alert.get("instances", []):
+            uri = instance.get("uri", "")
+            if uri:
+                seen_paths.add(urlparse(uri).path)
+
+    covered = {p for p, rx in patterns.items() if any(rx.match(sp) for sp in seen_paths)}
+    total = len(spec_paths)
+    pct = (len(covered) / total * 100) if total else 0.0
+
+    print(f"[+] Cobertura DAST: {len(covered)}/{total} endpoints del OpenAPI spec ({pct:.1f}%)")
+    if total and pct < 80.0:
+        missing = sorted(set(spec_paths) - covered)
+        print(f"[!] ADVERTENCIA: cobertura por debajo del umbral requerido (80%). Sin cubrir: {missing}")
 
 if high_or_crit:
     print("[-] Bloqueando pipeline por hallazgos HIGH o CRITICAL de ZAP:")
