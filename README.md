@@ -8,7 +8,7 @@ Repositorio de la prueba técnica para **Ingeniero de Ciberseguridad**. Implemen
 
 ## 1. Setup Rápido (Docker Compose)
 
-Levanta la API endurecida (`appuser` no-root) y ejecuta la suite completa de validación de seguridad:
+Todo se ejecuta en contenedores (sin requerir instalación de herramientas de seguridad o AWS CLI en el host). Levanta la API endurecida (`appuser` no-root) y ejecuta la suite completa de validación de seguridad:
 
 ```bash
 cp .env.example .env
@@ -16,47 +16,76 @@ docker compose up -d --build
 docker compose exec api python -m pytest -o cache_dir=/tmp/.pytest_cache -v
 ```
 
-* **Rama `main`:** Aplicación 100% parcheada (25/25 pruebas en verde) que supera todos los *quality gates* del pipeline.
-* **Rama `demo/vulnerable-poc`:** Estado vulnerable controlado para la demostración de explotación en vivo y comparación vía `git diff demo/vulnerable-poc main`.
+- **Rama `main`:** Aplicación parcheada que supera los *quality gates* del pipeline.
+- **Rama `demo/vulnerable-poc`:** Estado vulnerable controlado para demostración de explotación y comparación vía `git diff demo/vulnerable-poc main`.
 
 ---
 
 ## 2. Arquitectura de Seguridad (Estado Actual vs. Objetivo)
 
-*(Se completará al finalizar el Entregable 03 — Infraestructura AWS Terraform + WAF v2).*
+```mermaid
+flowchart LR
+    subgraph ACTUAL["Estado Actual (Brechas + Incidente T+02:00)"]
+        direction TB
+        A1["Tráfico Internet / Nodo Tor<br/>185.220.101.22 (sin WAF/Geo)"] --> A2["API FastAPI Vulnerable<br/>SQLi · SSRF · XXE · PII en Logs"]
+        A2 --> A3["Red sin segmentación 3 capas<br/>IAM excesivo (svc-monitoring)"]
+        A3 --> A4["S3 / RDS sin WORM ni CMK<br/>Exfiltración 45.7 GB · DeleteTrail"]
+    end
+
+    subgraph OBJETIVO["Estado Objetivo (Arquitectura Endurecida FleetSec)"]
+        direction TB
+        B1["Internet / Flota +60k + VPN Allowlist (Prio 0)"] --> B2["CloudFront + ALB + WAF v2<br/>BLOCK: SQLi/KnownBad · COUNT: Calibración<br/>Rate Limit /auth · Geo: CO/PE/US"]
+        B2 --> B3["VPC 3 Capas: Public -> App (ECS/API no-root) -> Data (NACLs)"]
+        B3 --> B4["RDS Multi-AZ Privado + KMS por servicio<br/>Secrets Manager (30d) + S3 WORM COMPLIANCE"]
+        B4 --> B5["Detección & IR<br/>CloudTrail · GuardDuty · Config · SecurityHub · Sigma"]
+    end
+
+    ACTUAL ==>|"Hardening DevSecOps + Terraform + IR"| OBJETIVO
+```
+
+- **Estado inicial / brecha detectada:** Telemetría de +60.000 vehículos sin programa de seguridad maduro, controles perimetrales/de red sin segmentación estricta y un incidente activo (`T+02:00`) con exfiltración de datos (~45.7 GB descargados / ~49 GB salientes hacia `185.220.101.22`), escalación en `svc-monitoring` e intento de `DeleteTrail`.
+- **Arquitectura objetivo implementada:**
+  - **Perímetro:** WAF v2 en CloudFront y ALB con `SQLiRuleSet` y `KnownBadInputsRuleSet` en `BLOCK`, excepciones calibradas en `COUNT` dentro de `CommonRuleSet`, rate limiting en `/auth` (1.000 req / 5 min por IP), geo-restricción (`CO`, `PE`, `US`) y lista blanca de VPN corporativa en prioridad `0` (`ALLOW`).
+  - **Red y datos:** VPC en 3 capas (`public`, `app`, `data`) con NACLs restrictivas en `data`, RDS PostgreSQL privado/Multi-AZ cifrado con KMS, CMKs independientes por servicio (`rds`, `s3`, `ecs`) con rotación anual, Secrets Manager con rotación de 30 días y bucket de auditoría con Object Lock WORM (`COMPLIANCE`).
+  - **Detección y respuesta:** CloudTrail multi-región, GuardDuty, AWS Config, SecurityHub, reglas Sigma y playbook de contención/evidencia.
 
 ---
 
 ## 3. Avance de Entregables
 
-* **[01 — Pipeline DevSecOps](./.github/workflows/devsecops.yml):** **Completado.** SAST (Semgrep + 2 reglas propias en `.semgrep/fleetsec-rules.yml`), SCA (Trivy FS + SBOM CycloneDX JSON), DAST autenticado con Bearer JWT (OWASP ZAP con Issue automático `security/medium`), Trivy Image (sin `:latest`, bloqueando `CRITICAL`), Checkov (bloqueo de puertos `22` y `3389` en `0.0.0.0/0`), Gitleaks (pre-commit + CI) y Break-Glass (`CODEOWNERS` + Issue `CRITICAL` + registro auditado). Detalles en [PIPELINE_OPTIMIZATIONS.md](./docs/PIPELINE_OPTIMIZATIONS.md).
-* **[02 — VAPT y Remediación](./docs/VAPT_REPORT.md):** **Completado.** 10/10 vulnerabilidades oficiales + 2 hallazgos adicionales (Bonus: V-11 CORS/Security Headers y V-12 OS Command Injection), todas con PoC real, remediación en código y validación automatizada (`25 passed`).
-* **[03 — Hardening AWS IaC (Terraform)](./infra/):** *(En progreso)* Módulo `modules/security-baseline`, WAF v2 y tabla de cumplimiento CIS/ISO 27001/Ley 1581.
-* **[04 — Detección e IR](./ir/):** *(Pendiente)* IOCs enriquecidos, reglas Sigma, Playbook AWS CLI, mapeo MITRE ATT&CK v14, RCA y resumen ejecutivo CEO.
+- **[01 — Pipeline DevSecOps](./.github/workflows/devsecops.yml):** **Completado.** SAST (Semgrep + 2 reglas propias), SCA (Trivy FS + SBOM CycloneDX JSON), DAST autenticado con Bearer JWT (OWASP ZAP con Issue automático `security/medium`), Trivy Image (tag pinneado, bloqueando `CRITICAL`), Checkov (bloqueo de puertos `22` y `3389` en `0.0.0.0/0`), Gitleaks y Break-Glass (`CODEOWNERS` con 2 aprobadores + Issue `CRITICAL` + registro auditado). Detalles en [PIPELINE_OPTIMIZATIONS.md](./docs/PIPELINE_OPTIMIZATIONS.md).
+- **[02 — VAPT y Remediación](./docs/VAPT_REPORT.md):** **Completado.** Vulnerabilidades auditadas con PoC, remediación en código y pruebas automatizadas (`pytest`), incluyendo sanitización de PII en logs y migración de secretos a variables de entorno.
+- **[03 — Hardening AWS IaC (Terraform)](./infra/):** **Completado y validado en Floci/Docker.** Módulo `modules/security-baseline` (78 recursos planificados, `terraform validate` sin errores y Checkov `160 passed, 0 failed`), WAF v2 y matriz de cumplimiento CIS/ISO 27001/Ley 1581.
+- **[04 — Detección e IR](./ir/):** **Completado y probado en Floci.** IOCs enriquecidos y `threat_intel_set.txt`, 4 reglas Sigma en [sigma/](./sigma/), playbook CLI con *rollback* ([playbook_contencion_floci.sh](./ir/playbook_contencion_floci.sh)) y reporte IR ([INCIDENT_RESPONSE_REPORT.md](./ir/INCIDENT_RESPONSE_REPORT.md)) con MITRE ATT&CK v14, RCA, resumen para CEO y plan P1/P2/P3.
 
 ---
 
 ## 4. Decisiones de Arquitectura (ADRs)
 
-* **ADR-01 — Stack de aplicación (FastAPI + SQLite + Docker no-root):** Elegido para modelar de forma ligera y reproducible los 10 tipos de vulnerabilidades VAPT sin dependencias externas pesadas, ejecutando el contenedor bajo el usuario `appuser` (principio de mínimo privilegio).
-* **ADR-02 — Separación de ramas (`main` vs `demo/vulnerable-poc`):** Se mantiene `main` siempre endurecido para garantizar que el pipeline DevSecOps y Gitleaks pasen en verde, aislando los PoCs explotables en una rama dedicada para la sustentación.
-* **ADR-03 — `defusedxml` y `PIISanitizerFilter`:** Se adoptó *Secure by Default* para mitigación de XXE y un filtro transversal en el sistema de logging para redactar PII en todos los niveles (`DEBUG` a `CRITICAL`), garantizando cumplimiento con Ley 1581.
-* **ADR-04 — DAST autenticado con JWT y manejo diferenciado por severidad:** ZAP consume el esquema OpenAPI inyectando el token Bearer obtenido en `/api/v1/auth/login`, bloqueando el despliegue en `HIGH`/`CRITICAL` y abriendo Issues `security/medium` para triaje sin frenar mejoras de menor severidad.
-* **ADR-05 — Gobernanza Break-Glass:** Toda activación de emergencia exige justificación explícita, revisión de 2 aprobadores en `CODEOWNERS`, emite un Issue `CRITICAL` y deja trazabilidad auditable.
+Las decisiones técnicas clave se documentan en [docs/adr/](./docs/adr/) bajo formato estructurado (contexto, opciones consideradas, decisión y consecuencias):
+
+- **[001 — VPC en 3 Capas, KMS por Servicio y Almacenamiento WORM](./docs/adr/ADR-001-vpc-3-capas-kms-worm.md)**
+- **[002 — Reglas WAF v2 en BLOCK vs. COUNT, Rate Limiting y Excepción de VPN](./docs/adr/ADR-002-waf-v2-count-block-vpn.md)**
+- **[003 — Contención Forense, Preservación de Evidencia y Adaptación a Floci](./docs/adr/ADR-003-ir-floci-contencion-y-evidencia.md)**
+- **[004 — Pipeline DevSecOps en GitHub Actions y Mecanismo Break-Glass](./docs/adr/ADR-004-devsecops-pipeline-y-break-glass.md)**
+- **[005 — Ejecución 100% Docker-First y Elección de Floci frente a LocalStack y AWS Emulator](./docs/adr/ADR-005-entorno-docker-first-y-floci.md)**
 
 ---
 
 ## 5. Reporte de Uso de IA
 
-1. **Herramientas y tareas específicas:** Uso de asistentes de IA para generar plantillas base de tests en `pytest`, estructurar la documentación del informe VAPT y agilizar boilerplate de configuración.
-2. **Alucinación o error de seguridad detectado y corregido:** *(Documentar aquí el caso real: ej. al migrar V-10 a variables de entorno o al alinear V-08/V-10, la IA inicialmente propuso/mantuvo numeración desalineada y pruebas que seguían usando credenciales quemadas; se corrigió validando cada CWE contra la matriz oficial y exigiendo rotación dinámica en los tests).*
-3. **Tareas que no delegaría a IA sin supervisión (máx. 150 palabras):** *(Se redactará con tus propias palabras al cierre, respetando el límite de 150 palabras).*
+1. **Herramientas y tareas específicas:** Uso de Claude Code y Gemini en contenedores/terminal para borradores de pruebas `pytest`, estructuras documentales (VAPT, ADRs, Sigma, playbooks) y revisión de sintaxis Terraform/YAML, con ejecución y validación siempre en Docker.
+2. **Alucinación o error de seguridad detectado y corregido:** La IA asumió comportamientos de AWS productivo sobre **Floci** (ID fijo de EC2, soporte nativo de `ec2:CreateSnapshot`), corregido con resolución dinámica de la instancia y manejo explícito de la operación no soportada. La auditoría red-team también detectó, como hallazgos reales ya corregidos, un fallback hardcodeado del `JWT_SECRET` (`app/auth.py`) y un bypass de rate-limit vía `X-Forwarded-For` (`app/main.py`).
+3. **Tareas que no delegaría a IA sin supervisión:** El alcance de riesgo, la priorización de vulnerabilidades con impacto en PII (Ley 1581), la aprobación de excepciones de seguridad y las acciones de contención en producción. Toda salida de IA se revisa, prueba en entorno aislado y valida con criterio técnico antes de aplicarse.
 
 ---
 
 ## 6. Desafíos y Próximos Pasos
 
-*(Se completará integrando los aprendizajes de los 4 entregables al finalizar).*
+- **Limitaciones del entorno simulado:** Floci permite validar configuraciones y flujos localmente sin costo, pero no sustituye una cuenta staging de AWS para comprobar el comportamiento completo de todos los servicios ni la escala real de telemetría.
+- **Calibración continua y cumplimiento legal:** Ajustar umbrales de WAF (`COUNT` a `BLOCK`), rate limiting y reglas Sigma con tráfico real, mantener la lista de VPN corporativa al día y formalizar los procedimientos de respuesta y notificación a la **SIC** dentro de los **15 días hábiles** exigidos por la Ley 1581 ante brechas que involucren datos personales.
+- **Cierre final:** Generar y revisar `reports/VAPT_REPORT.pdf`, grabar el video técnico (≤ 10 min, cámara activa) y actualizar el enlace en este `README.md`.
+
 ---
 
 ## Cumplimiento de Infraestructura AWS (Entregable 03)
@@ -81,6 +110,6 @@ Validación ejecutada contra emulador local **Floci** (`terraform validate` + `t
 | 12 | WAF v2 (CloudFront + ALB) con SQLi/KnownBadInputs, Rate Limit y Geo-bloqueo | N/A | A.8.20 / A.8.22 | Art. 4 (Prevención de acceso no autorizado) | **PASS** |
 
 ### Decisiones WAF v2 (`BLOCK` vs `COUNT` e Impacto en VPN)
-* **`AWSManagedRulesSQLiRuleSet` y `AWSManagedRulesKnownBadInputsRuleSet` (`BLOCK`):** Bloqueo directo por alta precisión y mitigación inmediata de inyección SQL y exploits conocidos (ej. Log4Shell).
-* **`AWSManagedRulesCommonRuleSet` (`BLOCK` con excepciones en `COUNT`):** Se mantienen en `COUNT` únicamente `SizeRestrictions_BODY` (payloads JSON extensos de telemetría de flotas) y `NoUserAgent_HEADER` (dispositivos GPS/IoT embebidos que no envían `User-Agent`) para evitar falsos positivos en operación antes de afinar umbrales.
-* **Geo-restricción (`CO`, `PE`, `US`) y estrategia VPN:** Bloquea tráfico desde nodos Tor o regiones no operativas. **Impacto:** usuarios legítimos conectados mediante VPN con salida fuera de `CO/PE/US` serían bloqueados. **Estrategia de excepción:** lista blanca `aws_wafv2_ip_set.vpn_allowlist` evaluada en prioridad `0` (`ALLOW`) antes de la regla de geo-bloqueo para IPs estáticas de VPN corporativas autorizadas.
+- **`AWSManagedRulesSQLiRuleSet` y `AWSManagedRulesKnownBadInputsRuleSet` (`BLOCK`):** Bloqueo directo por alta precisión y mitigación inmediata de inyección SQL y exploits conocidos.
+- **`AWSManagedRulesCommonRuleSet` (`BLOCK` con excepciones en `COUNT`):** Se mantienen en `COUNT` únicamente `SizeRestrictions_BODY` (payloads JSON extensos de telemetría de flotas) y `NoUserAgent_HEADER` (dispositivos GPS/IoT embebidos que no envían `User-Agent`) para evitar falsos positivos en operación antes de afinar umbrales.
+- **Geo-restricción (`CO`, `PE`, `US`) y estrategia VPN:** Bloquea tráfico desde nodos Tor o regiones no operativas. **Impacto:** usuarios legítimos conectados mediante VPN con salida fuera de `CO/PE/US` serían bloqueados. **Estrategia de excepción:** lista blanca `aws_wafv2_ip_set.vpn_allowlist` evaluada en prioridad `0` (`ALLOW`) antes de la regla de geo-bloqueo para IPs estáticas de VPN corporativas autorizadas.
