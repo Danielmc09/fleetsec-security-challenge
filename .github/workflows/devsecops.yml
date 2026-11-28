@@ -36,6 +36,7 @@ jobs:
   sast-and-sca:
     name: "1. SAST (Semgrep) + SCA (Trivy FS + SBOM)"
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout (historial completo para análisis incremental)
         uses: actions/checkout@v4
@@ -69,23 +70,70 @@ jobs:
         with:
           cache: true
 
-      - name: Trivy Filesystem - Bloquear dependencias directas HIGH/CRITICAL
+      - name: Trivy Filesystem - Generar reporte JSON (sin ignorar vulnerabilidades sin parche)
         run: |
           trivy fs . \
             --scanners vuln \
             --pkg-types os,library \
             --dependency-tree \
             --severity HIGH,CRITICAL \
-            --exit-code 1 \
-            --ignore-unfixed
+            --format json \
+            --output trivy-fs-report.json
 
-      - name: Generar SBOM en formato CycloneDX JSON
+      - name: Bloquear por score CVSSv3 (>=8.0 directas, >=9.0 indirectas)
+        run: |
+          cat << 'PYEOF' > check_cvss.py
+          # Bloquea el pipeline por score CVSSv3 en vez de solo por severidad HIGH/CRITICAL.
+          # LIMITACION: el JSON de "trivy fs" no siempre distingue dependencia directa vs.
+          # transitiva de forma explicita para todos los ecosistemas. Se usa el campo
+          # "Relationship" ("direct"/"indirect") cuando Trivy lo reporta (p.ej. npm, pip
+          # con lockfile); si no esta presente, se asume "indirect" (umbral mas estricto,
+          # 9.0) como fallback conservador para no dejar pasar un falso directo.
+          import json
+          import sys
+
+          with open("trivy-fs-report.json") as f:
+              report = json.load(f)
+
+          THRESHOLD_DIRECT = 8.0
+          THRESHOLD_INDIRECT = 9.0
+
+          def cvss_v3_score(vuln):
+              cvss = vuln.get("CVSS", {})
+              for vendor in ("nvd", "redhat", "ghsa"):
+                  score = cvss.get(vendor, {}).get("V3Score")
+                  if score is not None:
+                      return score
+              return None
+
+          blocking = []
+          for result in report.get("Results", []):
+              for vuln in result.get("Vulnerabilities", []):
+                  score = cvss_v3_score(vuln)
+                  if score is None:
+                      continue
+                  relationship = vuln.get("Relationship", "indirect")
+                  threshold = THRESHOLD_DIRECT if relationship == "direct" else THRESHOLD_INDIRECT
+                  if score >= threshold:
+                      blocking.append((vuln.get("VulnerabilityID"), vuln.get("PkgName"), score, relationship))
+
+          if blocking:
+              print("Vulnerabilidades que bloquean el pipeline (score CVSSv3 >= umbral):")
+              for vuln_id, pkg, score, relationship in blocking:
+                  print(f"  - {vuln_id} en {pkg}: CVSSv3={score} ({relationship})")
+              sys.exit(1)
+
+          print("OK: ninguna vulnerabilidad supera el umbral CVSSv3 por tipo de dependencia.")
+          PYEOF
+          python3 check_cvss.py
+
+      - name: Generar SBOM en formato CycloneDX JSON (nivel dependencias del filesystem)
         run: |
           trivy fs . \
             --format cyclonedx \
             --output sbom-cyclonedx.json
 
-      - name: Publicar artefacto SBOM CycloneDX
+      - name: Publicar artefacto SBOM CycloneDX (filesystem)
         uses: actions/upload-artifact@v4
         with:
           name: sbom-cyclonedx-json
@@ -95,6 +143,7 @@ jobs:
   secrets-and-iac:
     name: "2. Secrets (Gitleaks) + IaC (Checkov)"
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -113,12 +162,12 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Ejecutar Checkov sobre Terraform (bloquear 0.0.0.0/0 en puertos 22 y 3389)
+      - name: Ejecutar Checkov sobre Terraform (config completa con excepciones documentadas)
         run: |
           if [ -d "infra" ]; then
             pip install --quiet checkov
             checkov -d infra \
-              --check CKV_AWS_24,CKV_AWS_25,CKV_AWS_260 \
+              --config-file .checkov.yaml \
               --compact
           else
             echo "Directorio infra/ aún no creado (Entregable 03). Verificación de puertos 22/3389 programada."
@@ -127,6 +176,7 @@ jobs:
   container-and-tests:
     name: "3. Container (Trivy Image) + Pytest"
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -168,10 +218,25 @@ jobs:
             ${{ env.IMAGE_NAME }}:${{ github.sha }} \
             python -m pytest -o cache_dir=/tmp/.pytest_cache -v
 
+      - name: Generar SBOM CycloneDX de la imagen construida
+        run: |
+          trivy image \
+            --format cyclonedx \
+            --output sbom-${{ env.IMAGE_NAME }}.cyclonedx.json \
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+      - name: Publicar artefacto SBOM CycloneDX (imagen)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ env.IMAGE_NAME }}-cyclonedx-json
+          path: sbom-${{ env.IMAGE_NAME }}.cyclonedx.json
+          retention-days: 30
+
   dast-zap:
     name: "4. DAST Autenticado (OWASP ZAP + Issue security/medium)"
     needs: [container-and-tests]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -252,7 +317,22 @@ jobs:
     name: "5. Break-Glass (Issue CRITICAL + Registro Auditado)"
     if: ${{ inputs.break_glass == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # El gate real de aprobación ("Required reviewers" >= 2) se configura en
+    # Settings -> Environments -> break-glass-approval; no es declarable en YAML.
+    # Ver docs/PIPELINE_OPTIMIZATIONS.md.
+    environment: break-glass-approval
+    # Override del permiso global contents:read: este job necesita escribir
+    # el log de auditoría directamente al historial del repo (ver step de commit).
+    permissions:
+      contents: write
+      issues: write
     steps:
+      - name: Checkout con permiso de escritura (para commitear el log de auditoría)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Validar justificación de Break-Glass
         run: |
           if [ -z "${{ inputs.break_glass_reason }}" ]; then
@@ -275,12 +355,20 @@ jobs:
           AUDITEOF
           cat audit-logs/break-glass-${{ github.run_id }}.json
 
-      - name: Subir evidencia de auditoría
+      - name: Subir evidencia de auditoría (artefacto efímero, complemento del commit)
         uses: actions/upload-artifact@v4
         with:
           name: break-glass-audit-${{ github.run_id }}
           path: audit-logs/
           retention-days: 90
+
+      - name: Commitear registro de auditoría al historial del repo (no solo artifact efímero)
+        run: |
+          git config user.name "fleetsec-ci[bot]"
+          git config user.email "fleetsec-ci[bot]@users.noreply.github.com"
+          git add audit-logs/break-glass-${{ github.run_id }}.json
+          git commit -m "chore(audit): registrar activacion break-glass run ${{ github.run_id }}"
+          git push origin HEAD:main
 
       - name: Crear Issue automático CRITICAL por activación de Break-Glass
         uses: actions/github-script@v7

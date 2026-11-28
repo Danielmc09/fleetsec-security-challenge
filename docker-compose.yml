@@ -15,7 +15,9 @@ services:
       - APP_ENV=development
 
   floci:
-    image: floci/floci:latest
+    # Pinneado a la última versión estable publicada (verificado en Docker Hub,
+    # floci/floci no tenía versión fijada previamente en README.md/docs/.env.example).
+    image: floci/floci:2.5.0
     container_name: fleetsec-floci
     ports:
       - "4566:4566"
