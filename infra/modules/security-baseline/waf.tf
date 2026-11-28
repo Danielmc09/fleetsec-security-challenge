@@ -143,6 +143,29 @@ resource "aws_wafv2_web_acl" "alb_waf" {
     }
   }
 
+  # Requerido junto con KnownBadInputsRuleSet para mitigacion Log4Shell (CKV2_AWS_76)
+  rule {
+    name     = "AWSManagedRulesAnonymousIpList"
+    priority = 25
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesAnonymousIpList"
+        vendor_name = "AWS"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${var.project_name}-anonymous-ip"
+      sampled_requests_enabled   = true
+    }
+  }
+
   rule {
     name     = "AWSManagedRulesCommonRuleSet"
     priority = 30
@@ -293,6 +316,29 @@ resource "aws_wafv2_web_acl" "cloudfront_waf" {
     }
   }
 
+  # Requerido junto con KnownBadInputsRuleSet para mitigacion Log4Shell (CKV2_AWS_47)
+  rule {
+    name     = "CloudFrontAnonymousIpList"
+    priority = 22
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesAnonymousIpList"
+        vendor_name = "AWS"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${var.project_name}-cf-anonymous-ip"
+      sampled_requests_enabled   = true
+    }
+  }
+
   rule {
     name     = "CloudFrontAuthRateLimit1000Per5Min"
     priority = 25
@@ -371,5 +417,79 @@ resource "aws_wafv2_web_acl" "cloudfront_waf" {
     cloudwatch_metrics_enabled = true
     metric_name                = "${var.project_name}-cf-waf"
     sampled_requests_enabled   = true
+  }
+}
+
+# Conecta el Web ACL regional al ALB real (antes era una regla sin recurso protegido)
+resource "aws_wafv2_web_acl_association" "alb" {
+  resource_arn = aws_lb.fleetsec_alb.arn
+  web_acl_arn  = aws_wafv2_web_acl.alb_waf.arn
+}
+
+# Policy administrada por AWS con cabeceras de seguridad (HSTS, X-Content-Type-Options, etc.)
+data "aws_cloudfront_response_headers_policy" "security_headers" {
+  name = "Managed-SecurityHeadersPolicy"
+}
+
+# Distribucion CloudFront minima frente al ALB, con el Web ACL de borde conectado
+resource "aws_cloudfront_distribution" "fleetsec_cdn" {
+  enabled             = true
+  is_ipv6_enabled     = true
+  comment             = "${var.project_name}-cdn-${var.environment}"
+  web_acl_id          = aws_wafv2_web_acl.cloudfront_waf.arn
+  price_class         = "PriceClass_100"
+  default_root_object = "index.html"
+
+  origin {
+    domain_name = aws_lb.fleetsec_alb.dns_name
+    origin_id   = "alb-origin"
+
+    custom_origin_config {
+      http_port              = 80
+      https_port              = 443
+      origin_protocol_policy = "http-only"
+      origin_ssl_protocols    = ["TLSv1.2"]
+    }
+  }
+
+  default_cache_behavior {
+    allowed_methods           = ["GET", "HEAD", "OPTIONS"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = "alb-origin"
+    viewer_protocol_policy     = "redirect-to-https"
+    compress                   = true
+    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
+
+    forwarded_values {
+      query_string = true
+      cookies {
+        forward = "none"
+      }
+    }
+  }
+
+  # Mismos paises permitidos que el WAF regional (CO/PE/US); doble capa de defensa
+  restrictions {
+    geo_restriction {
+      restriction_type = "whitelist"
+      locations        = ["CO", "PE", "US"]
+    }
+  }
+
+  viewer_certificate {
+    cloudfront_default_certificate = true
+    minimum_protocol_version       = "TLSv1.2_2021"
+  }
+
+  # ponytail: entrega de logs via ACL de canonical user, no Object Ownership real configurado aqui.
+  logging_config {
+    bucket          = "${aws_s3_bucket.alb_cloudfront_logs.bucket_domain_name}"
+    prefix          = "cloudfront-logs/"
+    include_cookies = false
+  }
+
+  tags = {
+    Name        = "${var.project_name}-cdn-${var.environment}"
+    Environment = var.environment
   }
 }

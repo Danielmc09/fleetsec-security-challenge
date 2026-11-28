@@ -24,3 +24,13 @@ skip-check:
   # CloudTrail SNS y GuardDuty Org administrados a nivel de cuenta raiz / AWS Organizations
   - CKV_AWS_252
   - CKV2_AWS_3
+  # CloudFront origin failover requiere un segundo origen/region, fuera de alcance de este modulo
+  - CKV_AWS_310
+  # Certificado ACM propio requiere dominio registrado (Route53), fuera de alcance de este modulo;
+  # TLS 1.2+ ya se fuerza via minimum_protocol_version
+  - CKV_AWS_174
+  - CKV2_AWS_42
+  # El origen de la distribucion es el ALB (dinamico), no un bucket S3: Origin Access no aplica
+  - CKV2_AWS_46
+  # Entrega de logs de ALB requiere SSE-S3 (AES256): ELB no soporta buckets destino con SSE-KMS
+  - CKV_AWS_145

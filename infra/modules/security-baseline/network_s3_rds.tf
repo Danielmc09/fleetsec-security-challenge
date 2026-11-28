@@ -410,3 +410,78 @@ resource "aws_db_instance" "fleetsec_rds" {
   skip_final_snapshot     = false
   final_snapshot_identifier = "${var.project_name}-db-final-${var.environment}"
 }
+
+# Bucket de access logs para ALB y CloudFront (SSE-S3: ambos servicios de logging exigen
+# encriptacion por defecto de la cuenta/AWS, no un CMK propio con policy restrictiva)
+resource "aws_s3_bucket" "alb_cloudfront_logs" {
+  bucket        = "${var.project_name}-edge-access-logs-${var.aws_account_id}"
+  force_destroy = false
+}
+
+resource "aws_s3_bucket_versioning" "alb_cloudfront_logs_versioning" {
+  bucket = aws_s3_bucket.alb_cloudfront_logs.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "alb_cloudfront_logs_sse" {
+  bucket = aws_s3_bucket.alb_cloudfront_logs.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "alb_cloudfront_logs_block" {
+  bucket                  = aws_s3_bucket.alb_cloudfront_logs.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# ponytail: entrega de logs de CloudFront via ACL de canonical user (awslogsdelivery) requiere
+# Object Ownership en modo ObjectWriter/BucketOwnerPreferred, fuera de alcance de este modulo.
+data "aws_elb_service_account" "main" {}
+
+resource "aws_s3_bucket_policy" "alb_logs_policy" {
+  bucket = aws_s3_bucket.alb_cloudfront_logs.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowALBAccessLogDelivery"
+        Effect    = "Allow"
+        Principal = { AWS = data.aws_elb_service_account.main.arn }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.alb_cloudfront_logs.arn}/alb-logs/*"
+      }
+    ]
+  })
+}
+
+# Application Load Balancer en subredes publicas, protegido por WAF v2 regional
+resource "aws_lb" "fleetsec_alb" {
+  name                       = "${var.project_name}-alb-${var.environment}"
+  internal                   = false
+  load_balancer_type         = "application"
+  subnets                    = aws_subnet.public[*].id
+  security_groups            = [aws_security_group.alb_sg.id]
+  drop_invalid_header_fields = true
+  enable_deletion_protection = true
+
+  access_logs {
+    bucket  = aws_s3_bucket.alb_cloudfront_logs.id
+    prefix  = "alb-logs"
+    enabled = true
+  }
+
+  depends_on = [aws_s3_bucket_policy.alb_logs_policy]
+
+  tags = {
+    Name        = "${var.project_name}-alb-${var.environment}"
+    Environment = var.environment
+  }
+}
