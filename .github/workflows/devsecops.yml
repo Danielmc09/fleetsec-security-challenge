@@ -30,7 +30,7 @@ env:
   IMAGE_NAME: fleetsec-telemetry-api
   OPERATOR_PASSWORD: ${{ secrets.OPERATOR_PASSWORD || 'CiTestOperator#2026!' }}
   DRIVER_PASSWORD: ${{ secrets.DRIVER_PASSWORD || 'CiTestDriver#2026!' }}
-  JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-test-jwt-secret-key-2026' }}
+  JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY || 'ci-test-jwt-secret-key-2026' }}
 
 jobs:
   sast-and-sca:
@@ -66,9 +66,9 @@ jobs:
             app/
 
       - name: Instalar Trivy
-        uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241
+        uses: aquasecurity/setup-trivy@v0.3.1
         with:
-          version: v0.68.2
+          version: v0.76.2
           cache: true
 
       - name: Trivy Filesystem - Generar reporte JSON (sin ignorar vulnerabilidades sin parche)
@@ -200,9 +200,9 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Trivy Image - Bloquear severidad CRITICAL
-        uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241
+        uses: aquasecurity/setup-trivy@v0.3.1
         with:
-          version: v0.68.2
+          version: v0.76.2
           cache: true
 
       - name: Escanear imagen construida
@@ -216,7 +216,7 @@ jobs:
           docker run --rm \
             -e OPERATOR_PASSWORD="${{ env.OPERATOR_PASSWORD }}" \
             -e DRIVER_PASSWORD="${{ env.DRIVER_PASSWORD }}" \
-            -e JWT_SECRET="${{ env.JWT_SECRET }}" \
+            -e JWT_SECRET_KEY="${{ env.JWT_SECRET_KEY }}" \
             ${{ env.IMAGE_NAME }}:${{ github.sha }} \
             python -m pytest -o cache_dir=/tmp/.pytest_cache -v
 
@@ -258,7 +258,7 @@ jobs:
             -p 8000:8000 \
             -e OPERATOR_PASSWORD="${{ env.OPERATOR_PASSWORD }}" \
             -e DRIVER_PASSWORD="${{ env.DRIVER_PASSWORD }}" \
-            -e JWT_SECRET="${{ env.JWT_SECRET }}" \
+            -e JWT_SECRET_KEY="${{ env.JWT_SECRET_KEY }}" \
             ${{ env.IMAGE_NAME }}:zap-test
 
       - name: Ejecutar OWASP ZAP Automation Framework con Bearer JWT
