@@ -235,6 +235,41 @@ resource "aws_cloudwatch_log_group" "vpc_flow_logs_cw" {
   kms_key_id        = aws_kms_key.service_cmk["s3"].arn
 }
 
+# Rol dedicado para VPC Flow Logs -> CloudWatch (least-privilege, igual patron que cloudtrail_cw_role)
+data "aws_iam_policy_document" "vpc_flow_log_assume_role" {
+  statement {
+    effect = "Allow"
+    principals {
+      type        = "Service"
+      identifiers = ["vpc-flow-logs.amazonaws.com"]
+    }
+    actions = ["sts:AssumeRole"]
+  }
+}
+
+resource "aws_iam_role" "vpc_flow_log_role" {
+  name               = "${var.project_name}-vpc-flow-log-role"
+  assume_role_policy = data.aws_iam_policy_document.vpc_flow_log_assume_role.json
+}
+
+data "aws_iam_policy_document" "vpc_flow_log_policy" {
+  statement {
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents"
+    ]
+    resources = ["${aws_cloudwatch_log_group.vpc_flow_logs_cw.arn}:*"]
+  }
+}
+
+resource "aws_iam_role_policy" "vpc_flow_log_cw_access" {
+  name   = "${var.project_name}-vpc-flow-log-cw-access"
+  role   = aws_iam_role.vpc_flow_log_role.id
+  policy = data.aws_iam_policy_document.vpc_flow_log_policy.json
+}
+
 resource "aws_flow_log" "vpc_flow_to_s3" {
   log_destination      = aws_s3_bucket.audit_logs_worm.arn
   log_destination_type = "s3"
@@ -243,7 +278,7 @@ resource "aws_flow_log" "vpc_flow_to_s3" {
 }
 
 resource "aws_flow_log" "vpc_flow_to_cw" {
-  iam_role_arn         = aws_iam_role.ecs_telemetry_task_role.arn
+  iam_role_arn         = aws_iam_role.vpc_flow_log_role.arn
   log_destination      = aws_cloudwatch_log_group.vpc_flow_logs_cw.arn
   traffic_type         = "ALL"
   vpc_id               = aws_vpc.fleetsec_vpc.id
@@ -285,7 +320,7 @@ resource "aws_db_instance" "fleetsec_rds" {
   parameter_group_name    = aws_db_parameter_group.fleetsec_pg_hardened.name
   db_name                 = var.db_name
   username                = var.db_master_username
-  manage_master_user_password = true
+  password                = random_password.rds.result
   backup_retention_period = 7
   skip_final_snapshot     = false
   final_snapshot_identifier = "${var.project_name}-db-final-${var.environment}"

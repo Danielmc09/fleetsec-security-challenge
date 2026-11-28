@@ -9,7 +9,7 @@ By Prisma Cloud | version: 3.4.11
 
 terraform scan results:
 
-Passed checks: 160, Failed checks: 0, Skipped checks: 0
+Passed checks: 191, Failed checks: 0, Skipped checks: 0
 
 Check: CKV_AWS_41: "Ensure no hard coded AWS access key and secret key exists in provider"
 	PASSED for resource: aws.default
@@ -85,106 +85,6 @@ Check: CKV_AWS_158: "Ensure that CloudWatch Log Group is encrypted by KMS"
 	File: /modules/security-baseline/hardening_checkov.tf:32-36
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-cloudwatch-log-group-is-encrypted-by-kms
-Check: CKV_AWS_356: "Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-356
-Check: CKV_AWS_109: "Ensure IAM policies does not allow permissions management / resource exposure without constraints"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-permissions-management-resource-exposure-without-constraint
-Check: CKV_AWS_283: "Ensure no IAM policies documents allow ALL or any AWS principal permissions to the resource"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-283
-Check: CKV_AWS_111: "Ensure IAM policies does not allow write access without constraints"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-write-access-without-constraint
-Check: CKV_AWS_108: "Ensure IAM policies does not allow data exfiltration"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-data-exfiltration
-Check: CKV_AWS_110: "Ensure IAM policies does not allow privilege escalation"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-does-not-allow-privilege-escalation
-Check: CKV_AWS_358: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-358
-Check: CKV_AWS_107: "Ensure IAM policies does not allow credentials exposure"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-credentials-exposure
-Check: CKV_AWS_1: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-23
-Check: CKV_AWS_49: "Ensure no IAM policies documents allow "*" as a statement's actions"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-43
-Check: CKV_AWS_356: "Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-356
-Check: CKV_AWS_109: "Ensure IAM policies does not allow permissions management / resource exposure without constraints"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-permissions-management-resource-exposure-without-constraint
-Check: CKV_AWS_283: "Ensure no IAM policies documents allow ALL or any AWS principal permissions to the resource"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-283
-Check: CKV_AWS_111: "Ensure IAM policies does not allow write access without constraints"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-write-access-without-constraint
-Check: CKV_AWS_108: "Ensure IAM policies does not allow data exfiltration"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-data-exfiltration
-Check: CKV_AWS_110: "Ensure IAM policies does not allow privilege escalation"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-does-not-allow-privilege-escalation
-Check: CKV_AWS_358: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-358
-Check: CKV_AWS_107: "Ensure IAM policies does not allow credentials exposure"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-credentials-exposure
-Check: CKV_AWS_1: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-23
-Check: CKV_AWS_49: "Ensure no IAM policies documents allow "*" as a statement's actions"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Calling File: /environments/prod/main.tf:26-28
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-43
 Check: CKV_AWS_11: "Ensure IAM password policy requires at least one lowercase letter"
 	PASSED for resource: module.security_baseline.aws_iam_account_password_policy.fleetsec_strict
 	File: /modules/security-baseline/iam_kms_secrets.tf:4-13
@@ -221,89 +121,189 @@ Check: CKV_AWS_13: "Ensure IAM password policy prevents password reuse"
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-10
 Check: CKV_AWS_227: "Ensure KMS key is enabled"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["ecs"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["rds"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-key-management-service-kms-key-is-enabled
 Check: CKV_AWS_33: "Ensure KMS key policy does not contain wildcard (*) principal"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["ecs"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["rds"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-kms-key-policy-does-not-contain-wildcard-principal
 Check: CKV_AWS_7: "Ensure rotation for customer created CMKs is enabled"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["ecs"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["rds"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/logging-8
 Check: CKV_AWS_274: "Disallow IAM roles, users, and groups from using the AWS AdministratorAccess policy"
 	PASSED for resource: module.security_baseline.aws_iam_role.ecs_telemetry_task_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:80-83
+	File: /modules/security-baseline/iam_kms_secrets.tf:81-84
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-274
 Check: CKV_AWS_393: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order on IAM role"
 	PASSED for resource: module.security_baseline.aws_iam_role.ecs_telemetry_task_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:80-83
+	File: /modules/security-baseline/iam_kms_secrets.tf:81-84
 	Calling File: /environments/prod/main.tf:26-28
 Check: CKV_AWS_61: "Ensure AWS IAM policy does not allow assume role permission across all services"
 	PASSED for resource: module.security_baseline.aws_iam_role.ecs_telemetry_task_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:80-83
+	File: /modules/security-baseline/iam_kms_secrets.tf:81-84
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
 Check: CKV_AWS_60: "Ensure IAM role allows only specific services or principals to assume it"
 	PASSED for resource: module.security_baseline.aws_iam_role.ecs_telemetry_task_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:80-83
+	File: /modules/security-baseline/iam_kms_secrets.tf:81-84
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-44
 Check: CKV_AWS_149: "Ensure that Secrets Manager secret is encrypted using KMS CMK"
 	PASSED for resource: module.security_baseline.aws_secretsmanager_secret.rds_credentials
-	File: /modules/security-baseline/iam_kms_secrets.tf:86-90
+	File: /modules/security-baseline/iam_kms_secrets.tf:94-98
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-secrets-manager-secret-is-encrypted-using-kms
 Check: CKV_AWS_304: "Ensure Secrets Manager secrets should be rotated within 90 days"
 	PASSED for resource: module.security_baseline.aws_secretsmanager_secret_rotation.rds_rotation
-	File: /modules/security-baseline/iam_kms_secrets.tf:92-97
+	File: /modules/security-baseline/iam_kms_secrets.tf:108-113
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/bc-aws-304
 Check: CKV_AWS_62: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
 	PASSED for resource: module.security_baseline.aws_iam_role_policy.ecs_telemetry_secret_access
-	File: /modules/security-baseline/iam_kms_secrets.tf:110-114
+	File: /modules/security-baseline/iam_kms_secrets.tf:126-130
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
 Check: CKV_AWS_63: "Ensure no IAM policies documents allow "*" as a statement's actions"
 	PASSED for resource: module.security_baseline.aws_iam_role_policy.ecs_telemetry_secret_access
-	File: /modules/security-baseline/iam_kms_secrets.tf:110-114
+	File: /modules/security-baseline/iam_kms_secrets.tf:126-130
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-48
 Check: CKV_AWS_227: "Ensure KMS key is enabled"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["rds"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["s3"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-key-management-service-kms-key-is-enabled
 Check: CKV_AWS_33: "Ensure KMS key policy does not contain wildcard (*) principal"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["rds"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["s3"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-kms-key-policy-does-not-contain-wildcard-principal
 Check: CKV_AWS_7: "Ensure rotation for customer created CMKs is enabled"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["rds"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["s3"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/logging-8
 Check: CKV_AWS_227: "Ensure KMS key is enabled"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["s3"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["ecs"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-key-management-service-kms-key-is-enabled
 Check: CKV_AWS_33: "Ensure KMS key policy does not contain wildcard (*) principal"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["s3"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["ecs"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-kms-key-policy-does-not-contain-wildcard-principal
 Check: CKV_AWS_7: "Ensure rotation for customer created CMKs is enabled"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["s3"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["ecs"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/logging-8
+Check: CKV_AWS_356: "Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-356
+Check: CKV_AWS_109: "Ensure IAM policies does not allow permissions management / resource exposure without constraints"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-permissions-management-resource-exposure-without-constraint
+Check: CKV_AWS_283: "Ensure no IAM policies documents allow ALL or any AWS principal permissions to the resource"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-283
+Check: CKV_AWS_111: "Ensure IAM policies does not allow write access without constraints"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-write-access-without-constraint
+Check: CKV_AWS_108: "Ensure IAM policies does not allow data exfiltration"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-data-exfiltration
+Check: CKV_AWS_110: "Ensure IAM policies does not allow privilege escalation"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-does-not-allow-privilege-escalation
+Check: CKV_AWS_358: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-358
+Check: CKV_AWS_107: "Ensure IAM policies does not allow credentials exposure"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-credentials-exposure
+Check: CKV_AWS_1: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-23
+Check: CKV_AWS_49: "Ensure no IAM policies documents allow "*" as a statement's actions"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-43
+Check: CKV_AWS_356: "Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-356
+Check: CKV_AWS_109: "Ensure IAM policies does not allow permissions management / resource exposure without constraints"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-permissions-management-resource-exposure-without-constraint
+Check: CKV_AWS_283: "Ensure no IAM policies documents allow ALL or any AWS principal permissions to the resource"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-283
+Check: CKV_AWS_111: "Ensure IAM policies does not allow write access without constraints"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-write-access-without-constraint
+Check: CKV_AWS_108: "Ensure IAM policies does not allow data exfiltration"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-data-exfiltration
+Check: CKV_AWS_110: "Ensure IAM policies does not allow privilege escalation"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-does-not-allow-privilege-escalation
+Check: CKV_AWS_358: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-358
+Check: CKV_AWS_107: "Ensure IAM policies does not allow credentials exposure"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-credentials-exposure
+Check: CKV_AWS_1: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-23
+Check: CKV_AWS_49: "Ensure no IAM policies documents allow "*" as a statement's actions"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-43
 Check: CKV_AWS_26: "Ensure all data stored in the SNS topic is encrypted"
 	PASSED for resource: module.security_baseline.aws_sns_topic.security_alerts
 	File: /modules/security-baseline/monitoring_compliance.tf:1-4
@@ -427,9 +427,14 @@ Check: CKV_AWS_60: "Ensure IAM role allows only specific services or principals 
 	File: /modules/security-baseline/monitoring_compliance.tf:96-106
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-44
+Check: CKV_AWS_274: "Disallow IAM roles, users, and groups from using the AWS AdministratorAccess policy"
+	PASSED for resource: module.security_baseline.aws_iam_role_policy_attachment.config_role_managed
+	File: /modules/security-baseline/monitoring_compliance.tf:108-111
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-274
 Check: CKV_AWS_238: "Ensure that GuardDuty detector is enabled"
 	PASSED for resource: module.security_baseline.aws_guardduty_detector.fleetsec_gd
-	File: /modules/security-baseline/monitoring_compliance.tf:153-155
+	File: /modules/security-baseline/monitoring_compliance.tf:162-164
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-guardduty-detector-is-enabled
 Check: CKV_AWS_130: "Ensure VPC subnets do not assign public IP by default"
@@ -567,43 +572,72 @@ Check: CKV_AWS_158: "Ensure that CloudWatch Log Group is encrypted by KMS"
 	File: /modules/security-baseline/network_s3_rds.tf:232-236
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-cloudwatch-log-group-is-encrypted-by-kms
+Check: CKV_AWS_274: "Disallow IAM roles, users, and groups from using the AWS AdministratorAccess policy"
+	PASSED for resource: module.security_baseline.aws_iam_role.vpc_flow_log_role
+	File: /modules/security-baseline/network_s3_rds.tf:250-253
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-274
+Check: CKV_AWS_393: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order on IAM role"
+	PASSED for resource: module.security_baseline.aws_iam_role.vpc_flow_log_role
+	File: /modules/security-baseline/network_s3_rds.tf:250-253
+	Calling File: /environments/prod/main.tf:26-28
+Check: CKV_AWS_61: "Ensure AWS IAM policy does not allow assume role permission across all services"
+	PASSED for resource: module.security_baseline.aws_iam_role.vpc_flow_log_role
+	File: /modules/security-baseline/network_s3_rds.tf:250-253
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
+Check: CKV_AWS_60: "Ensure IAM role allows only specific services or principals to assume it"
+	PASSED for resource: module.security_baseline.aws_iam_role.vpc_flow_log_role
+	File: /modules/security-baseline/network_s3_rds.tf:250-253
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-44
+Check: CKV_AWS_62: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
+	PASSED for resource: module.security_baseline.aws_iam_role_policy.vpc_flow_log_cw_access
+	File: /modules/security-baseline/network_s3_rds.tf:267-271
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
+Check: CKV_AWS_63: "Ensure no IAM policies documents allow "*" as a statement's actions"
+	PASSED for resource: module.security_baseline.aws_iam_role_policy.vpc_flow_log_cw_access
+	File: /modules/security-baseline/network_s3_rds.tf:267-271
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-48
 Check: CKV_AWS_388: "Ensure AWS Aurora PostgreSQL is not exposed to local file read vulnerability"
 	PASSED for resource: module.security_baseline.aws_db_instance.fleetsec_rds
-	File: /modules/security-baseline/network_s3_rds.tf:273-292
+	File: /modules/security-baseline/network_s3_rds.tf:308-327
 	Calling File: /environments/prod/main.tf:26-28
 Check: CKV_AWS_211: "Ensure RDS uses a modern CaCert"
 	PASSED for resource: module.security_baseline.aws_db_instance.fleetsec_rds
-	File: /modules/security-baseline/network_s3_rds.tf:273-292
+	File: /modules/security-baseline/network_s3_rds.tf:308-327
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-rds-uses-a-modern-cacert
 Check: CKV_AWS_250: "Ensure that RDS PostgreSQL instances use a non vulnerable version with the log_fdw extension (https://aws.amazon.com/security/security-bulletins/AWS-2022-004/)"
 	PASSED for resource: module.security_baseline.aws_db_instance.fleetsec_rds
-	File: /modules/security-baseline/network_s3_rds.tf:273-292
+	File: /modules/security-baseline/network_s3_rds.tf:308-327
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-rds-postgresql-instances-use-a-non-vulnerable-version-of-log-fdw-extension
 Check: CKV_AWS_133: "Ensure that RDS instances has backup policy"
 	PASSED for resource: module.security_baseline.aws_db_instance.fleetsec_rds
-	File: /modules/security-baseline/network_s3_rds.tf:273-292
+	File: /modules/security-baseline/network_s3_rds.tf:308-327
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-rds-instances-have-backup-policy
 Check: CKV_AWS_157: "Ensure that RDS instances have Multi-AZ enabled"
 	PASSED for resource: module.security_baseline.aws_db_instance.fleetsec_rds
-	File: /modules/security-baseline/network_s3_rds.tf:273-292
+	File: /modules/security-baseline/network_s3_rds.tf:308-327
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/general-73
 Check: CKV_AWS_16: "Ensure all data stored in the RDS is securely encrypted at rest"
 	PASSED for resource: module.security_baseline.aws_db_instance.fleetsec_rds
-	File: /modules/security-baseline/network_s3_rds.tf:273-292
+	File: /modules/security-baseline/network_s3_rds.tf:308-327
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/general-4
 Check: CKV_AWS_354: "Ensure RDS Performance Insights are encrypted using KMS CMKs"
 	PASSED for resource: module.security_baseline.aws_db_instance.fleetsec_rds
-	File: /modules/security-baseline/network_s3_rds.tf:273-292
+	File: /modules/security-baseline/network_s3_rds.tf:308-327
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/bc-aws-354
 Check: CKV_AWS_17: "Ensure all data stored in RDS is not publicly accessible"
 	PASSED for resource: module.security_baseline.aws_db_instance.fleetsec_rds
-	File: /modules/security-baseline/network_s3_rds.tf:273-292
+	File: /modules/security-baseline/network_s3_rds.tf:308-327
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/public-policies/public-2
 Check: CKV_AWS_130: "Ensure VPC subnets do not assign public IP by default"
@@ -621,6 +655,106 @@ Check: CKV_AWS_130: "Ensure VPC subnets do not assign public IP by default"
 	File: /modules/security-baseline/network_s3_rds.tf:38-48
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-vpc-subnets-do-not-assign-public-ip-by-default
+Check: CKV_AWS_356: "Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-356
+Check: CKV_AWS_109: "Ensure IAM policies does not allow permissions management / resource exposure without constraints"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-permissions-management-resource-exposure-without-constraint
+Check: CKV_AWS_283: "Ensure no IAM policies documents allow ALL or any AWS principal permissions to the resource"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-283
+Check: CKV_AWS_111: "Ensure IAM policies does not allow write access without constraints"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-write-access-without-constraint
+Check: CKV_AWS_108: "Ensure IAM policies does not allow data exfiltration"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-data-exfiltration
+Check: CKV_AWS_110: "Ensure IAM policies does not allow privilege escalation"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-does-not-allow-privilege-escalation
+Check: CKV_AWS_358: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-358
+Check: CKV_AWS_107: "Ensure IAM policies does not allow credentials exposure"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-credentials-exposure
+Check: CKV_AWS_1: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-23
+Check: CKV_AWS_49: "Ensure no IAM policies documents allow "*" as a statement's actions"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-43
+Check: CKV_AWS_356: "Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-356
+Check: CKV_AWS_109: "Ensure IAM policies does not allow permissions management / resource exposure without constraints"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-permissions-management-resource-exposure-without-constraint
+Check: CKV_AWS_283: "Ensure no IAM policies documents allow ALL or any AWS principal permissions to the resource"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-283
+Check: CKV_AWS_111: "Ensure IAM policies does not allow write access without constraints"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-write-access-without-constraint
+Check: CKV_AWS_108: "Ensure IAM policies does not allow data exfiltration"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-data-exfiltration
+Check: CKV_AWS_110: "Ensure IAM policies does not allow privilege escalation"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-does-not-allow-privilege-escalation
+Check: CKV_AWS_358: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-358
+Check: CKV_AWS_107: "Ensure IAM policies does not allow credentials exposure"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/ensure-iam-policies-do-not-allow-credentials-exposure
+Check: CKV_AWS_1: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-23
+Check: CKV_AWS_49: "Ensure no IAM policies documents allow "*" as a statement's actions"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Calling File: /environments/prod/main.tf:26-28
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-43
 Check: CKV_AWS_342: "Ensure WAF rule has any actions"
 	PASSED for resource: module.security_baseline.aws_wafv2_web_acl.alb_waf
 	File: /modules/security-baseline/waf.tf:9-187
@@ -638,43 +772,43 @@ Check: CKV_AWS_192: "Ensure WAF prevents message lookup in Log4j2. See CVE-2021-
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-waf-prevents-message-lookup-in-log4j2
 Check: CKV_AWS_342: "Ensure WAF rule has any actions"
 	PASSED for resource: module.security_baseline.aws_wafv2_web_acl.cloudfront_waf
-	File: /modules/security-baseline/waf.tf:189-272
+	File: /modules/security-baseline/waf.tf:197-375
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/bc-aws-342
 Check: CKV_AWS_175: "Ensure WAF has associated rules"
 	PASSED for resource: module.security_baseline.aws_wafv2_web_acl.cloudfront_waf
-	File: /modules/security-baseline/waf.tf:189-272
+	File: /modules/security-baseline/waf.tf:197-375
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/bc-aws-networking-64
 Check: CKV_AWS_192: "Ensure WAF prevents message lookup in Log4j2. See CVE-2021-44228 aka log4jshell"
 	PASSED for resource: module.security_baseline.aws_wafv2_web_acl.cloudfront_waf
-	File: /modules/security-baseline/waf.tf:189-272
+	File: /modules/security-baseline/waf.tf:197-375
 	Calling File: /environments/prod/main.tf:26-28
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-waf-prevents-message-lookup-in-log4j2
 Check: CKV2_AWS_1: "Ensure that all NACL are attached to subnets"
 	PASSED for resource: module.security_baseline.aws_network_acl.data_tier_nacl
 	File: /modules/security-baseline/network_s3_rds.tf:51-85
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/ensure-that-all-nacl-are-attached-to-subnets
-Check: CKV_AWS_20: "S3 Bucket has an ACL defined which allows public READ access."
-	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
-	File: /modules/security-baseline/network_s3_rds.tf:163-166
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-1-acl-read-permissions-everyone
-Check: CKV_AWS_20: "S3 Bucket has an ACL defined which allows public READ access."
-	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
-	File: /modules/security-baseline/network_s3_rds.tf:199-202
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-1-acl-read-permissions-everyone
-Check: CKV2_AWS_48: "Ensure AWS Config must record all possible resources"
-	PASSED for resource: module.security_baseline.aws_config_configuration_recorder.fleetsec_recorder
-	File: /modules/security-baseline/monitoring_compliance.tf:108-116
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-config-must-record-all-possible-resources
+Check: CKV2_AWS_64: "Ensure KMS key Policy is defined"
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["rds"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-64
+Check: CKV2_AWS_64: "Ensure KMS key Policy is defined"
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["s3"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-64
+Check: CKV2_AWS_64: "Ensure KMS key Policy is defined"
+	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["ecs"]
+	File: /modules/security-baseline/iam_kms_secrets.tf:20-61
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-64
+Check: CKV2_AWS_45: "Ensure AWS Config recorder is enabled to record all supported resources"
+	PASSED for resource: module.security_baseline.aws_config_configuration_recorder_status.fleetsec_recorder_status
+	File: /modules/security-baseline/monitoring_compliance.tf:129-133
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-config-recorder-is-enabled-to-record-all-supported-resources
 Check: CKV2_AWS_11: "Ensure VPC flow logging is enabled in all VPCs"
 	PASSED for resource: module.security_baseline.aws_vpc.fleetsec_vpc
 	File: /modules/security-baseline/network_s3_rds.tf:2-11
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/logging-9-enable-vpc-flow-logging
-Check: CKV2_AWS_45: "Ensure AWS Config recorder is enabled to record all supported resources"
-	PASSED for resource: module.security_baseline.aws_config_configuration_recorder_status.fleetsec_recorder_status
-	File: /modules/security-baseline/monitoring_compliance.tf:124-128
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-config-recorder-is-enabled-to-record-all-supported-resources
 Check: CKV_AWS_57: "S3 Bucket has an ACL defined which allows public WRITE access."
 	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
 	File: /modules/security-baseline/network_s3_rds.tf:163-166
@@ -683,21 +817,25 @@ Check: CKV_AWS_57: "S3 Bucket has an ACL defined which allows public WRITE acces
 	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
 	File: /modules/security-baseline/network_s3_rds.tf:199-202
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-2-acl-write-permissions-everyone
-Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:69-78
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
-Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
-	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
-	File: /modules/security-baseline/iam_kms_secrets.tf:99-108
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
-Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
-	PASSED for resource: module.security_baseline.aws_iam_role_policy.cloudtrail_cw_policy
-	File: /modules/security-baseline/monitoring_compliance.tf:24-35
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
+Check: CKV_AWS_20: "S3 Bucket has an ACL defined which allows public READ access."
+	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
+	File: /modules/security-baseline/network_s3_rds.tf:163-166
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-1-acl-read-permissions-everyone
+Check: CKV_AWS_20: "S3 Bucket has an ACL defined which allows public READ access."
+	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
+	File: /modules/security-baseline/network_s3_rds.tf:199-202
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-1-acl-read-permissions-everyone
+Check: CKV_AWS_21: "Ensure all data stored in the S3 bucket have versioning enabled"
+	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
+	File: /modules/security-baseline/network_s3_rds.tf:163-166
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-16-enable-versioning
+Check: CKV_AWS_21: "Ensure all data stored in the S3 bucket have versioning enabled"
+	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
+	File: /modules/security-baseline/network_s3_rds.tf:199-202
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-16-enable-versioning
 Check: CKV2_AWS_56: "Ensure AWS Managed IAMFullAccess IAM policy is not used."
 	PASSED for resource: module.security_baseline.aws_iam_role.ecs_telemetry_task_role
-	File: /modules/security-baseline/iam_kms_secrets.tf:80-83
+	File: /modules/security-baseline/iam_kms_secrets.tf:81-84
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-56
 Check: CKV2_AWS_56: "Ensure AWS Managed IAMFullAccess IAM policy is not used."
 	PASSED for resource: module.security_baseline.aws_iam_role.cloudtrail_cw_role
@@ -707,37 +845,41 @@ Check: CKV2_AWS_56: "Ensure AWS Managed IAMFullAccess IAM policy is not used."
 	PASSED for resource: module.security_baseline.aws_iam_role.config_role
 	File: /modules/security-baseline/monitoring_compliance.tf:96-106
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-56
-Check: CKV_AWS_21: "Ensure all data stored in the S3 bucket have versioning enabled"
-	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
-	File: /modules/security-baseline/network_s3_rds.tf:163-166
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-16-enable-versioning
-Check: CKV_AWS_21: "Ensure all data stored in the S3 bucket have versioning enabled"
-	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
-	File: /modules/security-baseline/network_s3_rds.tf:199-202
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-16-enable-versioning
-Check: CKV2_AWS_6: "Ensure that S3 bucket has a Public Access block"
-	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
-	File: /modules/security-baseline/network_s3_rds.tf:163-166
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/s3-bucket-should-have-public-access-blocks-defaults-to-false-if-the-public-access-block-is-not-attached
-Check: CKV2_AWS_6: "Ensure that S3 bucket has a Public Access block"
-	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
-	File: /modules/security-baseline/network_s3_rds.tf:199-202
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/s3-bucket-should-have-public-access-blocks-defaults-to-false-if-the-public-access-block-is-not-attached
-Check: CKV2_AWS_64: "Ensure KMS key Policy is defined"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["ecs"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-64
-Check: CKV2_AWS_64: "Ensure KMS key Policy is defined"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["rds"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-64
-Check: CKV2_AWS_64: "Ensure KMS key Policy is defined"
-	PASSED for resource: module.security_baseline.aws_kms_key.service_cmk["s3"]
-	File: /modules/security-baseline/iam_kms_secrets.tf:20-60
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-64
+Check: CKV2_AWS_56: "Ensure AWS Managed IAMFullAccess IAM policy is not used."
+	PASSED for resource: module.security_baseline.aws_iam_role_policy_attachment.config_role_managed
+	File: /modules/security-baseline/monitoring_compliance.tf:108-111
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-56
+Check: CKV2_AWS_56: "Ensure AWS Managed IAMFullAccess IAM policy is not used."
+	PASSED for resource: module.security_baseline.aws_iam_role.vpc_flow_log_role
+	File: /modules/security-baseline/network_s3_rds.tf:250-253
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-56
+Check: CKV2_AWS_48: "Ensure AWS Config must record all possible resources"
+	PASSED for resource: module.security_baseline.aws_config_configuration_recorder.fleetsec_recorder
+	File: /modules/security-baseline/monitoring_compliance.tf:113-121
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-aws-config-must-record-all-possible-resources
+Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_task_assume_role
+	File: /modules/security-baseline/iam_kms_secrets.tf:70-79
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
+Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.ecs_secret_read_policy
+	File: /modules/security-baseline/iam_kms_secrets.tf:115-124
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
+Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
+	PASSED for resource: module.security_baseline.aws_iam_role_policy.cloudtrail_cw_policy
+	File: /modules/security-baseline/monitoring_compliance.tf:24-35
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
+Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_assume_role
+	File: /modules/security-baseline/network_s3_rds.tf:239-248
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
+Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
+	PASSED for resource: module.security_baseline.aws_iam_policy_document.vpc_flow_log_policy
+	File: /modules/security-baseline/network_s3_rds.tf:255-265
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
 Check: CKV2_AWS_57: "Ensure Secrets Manager secrets should have automatic rotation enabled"
 	PASSED for resource: module.security_baseline.aws_secretsmanager_secret.rds_credentials
-	File: /modules/security-baseline/iam_kms_secrets.tf:86-90
+	File: /modules/security-baseline/iam_kms_secrets.tf:94-98
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/bc-aws-2-57
 Check: CKV2_AWS_31: "Ensure WAF2 has a Logging Configuration"
 	PASSED for resource: module.security_baseline.aws_wafv2_web_acl.alb_waf
@@ -745,15 +887,31 @@ Check: CKV2_AWS_31: "Ensure WAF2 has a Logging Configuration"
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/bc-aws-logging-33
 Check: CKV2_AWS_31: "Ensure WAF2 has a Logging Configuration"
 	PASSED for resource: module.security_baseline.aws_wafv2_web_acl.cloudfront_waf
-	File: /modules/security-baseline/waf.tf:189-272
+	File: /modules/security-baseline/waf.tf:197-375
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/bc-aws-logging-33
+Check: CKV2_AWS_6: "Ensure that S3 bucket has a Public Access block"
+	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
+	File: /modules/security-baseline/network_s3_rds.tf:163-166
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/s3-bucket-should-have-public-access-blocks-defaults-to-false-if-the-public-access-block-is-not-attached
+Check: CKV2_AWS_6: "Ensure that S3 bucket has a Public Access block"
+	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
+	File: /modules/security-baseline/network_s3_rds.tf:199-202
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-networking-policies/s3-bucket-should-have-public-access-blocks-defaults-to-false-if-the-public-access-block-is-not-attached
 Check: CKV2_AWS_10: "Ensure CloudTrail trails are integrated with CloudWatch Logs"
 	PASSED for resource: module.security_baseline.aws_cloudtrail.fleetsec_trail
 	File: /modules/security-baseline/monitoring_compliance.tf:37-46
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-logging-policies/ensure-cloudtrail-trails-are-integrated-with-cloudwatch-logs
+Check: CKV_AWS_19: "Ensure all data stored in the S3 bucket is securely encrypted at rest"
+	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
+	File: /modules/security-baseline/network_s3_rds.tf:163-166
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-14-data-encrypted-at-rest
+Check: CKV_AWS_19: "Ensure all data stored in the S3 bucket is securely encrypted at rest"
+	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
+	File: /modules/security-baseline/network_s3_rds.tf:199-202
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-14-data-encrypted-at-rest
 Check: CKV2_AWS_30: "Ensure Postgres RDS as aws_db_instance has Query Logging enabled"
 	PASSED for resource: module.security_baseline.aws_db_instance.fleetsec_rds
-	File: /modules/security-baseline/network_s3_rds.tf:273-292
+	File: /modules/security-baseline/network_s3_rds.tf:308-327
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-postgres-rds-has-query-logging-enabled
 Check: CKV_AWS_145: "Ensure that S3 buckets are encrypted with KMS by default"
 	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
@@ -763,14 +921,6 @@ Check: CKV_AWS_145: "Ensure that S3 buckets are encrypted with KMS by default"
 	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
 	File: /modules/security-baseline/network_s3_rds.tf:199-202
 	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/ensure-that-s3-buckets-are-encrypted-with-kms-by-default
-Check: CKV_AWS_19: "Ensure all data stored in the S3 bucket is securely encrypted at rest"
-	PASSED for resource: module.security_baseline.aws_s3_bucket.telemetry_data
-	File: /modules/security-baseline/network_s3_rds.tf:163-166
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-14-data-encrypted-at-rest
-Check: CKV_AWS_19: "Ensure all data stored in the S3 bucket is securely encrypted at rest"
-	PASSED for resource: module.security_baseline.aws_s3_bucket.audit_logs_worm
-	File: /modules/security-baseline/network_s3_rds.tf:199-202
-	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/s3-policies/s3-14-data-encrypted-at-rest
 Check: CKV2_AWS_12: "Ensure the default security group of every VPC restricts all traffic"
 	PASSED for resource: module.security_baseline.aws_vpc.fleetsec_vpc
 	File: /modules/security-baseline/network_s3_rds.tf:2-11

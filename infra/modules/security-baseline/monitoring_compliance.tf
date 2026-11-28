@@ -105,6 +105,11 @@ resource "aws_iam_role" "config_role" {
   })
 }
 
+resource "aws_iam_role_policy_attachment" "config_role_managed" {
+  role       = aws_iam_role.config_role.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWS_ConfigRole"
+}
+
 resource "aws_config_configuration_recorder" "fleetsec_recorder" {
   name     = "${var.project_name}-config-recorder"
   role_arn = aws_iam_role.config_role.arn
@@ -135,6 +140,7 @@ locals {
     "s3-bucket-public-read-prohibited" = "S3_BUCKET_PUBLIC_READ_PROHIBITED"
     "iam-password-policy"              = "IAM_PASSWORD_POLICY"
     "root-account-mfa-enabled"         = "ROOT_ACCOUNT_MFA_ENABLED"
+    "iam-root-access-key-check"        = "IAM_ROOT_ACCESS_KEY_CHECK"
   }
 }
 
@@ -150,6 +156,9 @@ resource "aws_config_config_rule" "baseline_rules" {
   depends_on = [aws_config_configuration_recorder_status.fleetsec_recorder_status]
 }
 
+# GuardDuty single-region (us-east-1): Floci (emulador AWS local usado en este repo) no soporta
+# multiples providers/regiones, por lo que no se agrega un detector multi-region real aqui para
+# no romper `terraform validate` contra Floci. Ver docs/adr/ADR-006-alcance-guardduty-securityhub.md.
 resource "aws_guardduty_detector" "fleetsec_gd" {
   enable = true
 }

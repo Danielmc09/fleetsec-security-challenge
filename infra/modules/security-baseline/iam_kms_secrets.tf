@@ -21,6 +21,7 @@ resource "aws_kms_key" "service_cmk" {
   for_each                = local.kms_services
   description             = "FleetSec ${each.key} CMK con rotación anual"
   enable_key_rotation     = true
+  rotation_period_in_days = 365
   deletion_window_in_days = 30
 
   policy = jsonencode({
@@ -82,11 +83,26 @@ resource "aws_iam_role" "ecs_telemetry_task_role" {
   assume_role_policy = data.aws_iam_policy_document.ecs_task_assume_role.json
 }
 
+# Password del master user de RDS, generado y guardado solo en el secreto (nunca en el state plano del .tf)
+resource "random_password" "rds" {
+  length           = 32
+  special          = true
+  override_special = "!#$%&*()-_=+[]{}<>:?"
+}
+
 # Secreto RDS en Secrets Manager con rotación de 30 días
 resource "aws_secretsmanager_secret" "rds_credentials" {
   name                    = "${var.project_name}/${var.environment}/rds-credentials"
   kms_key_id              = aws_kms_key.service_cmk["rds"].arn
   recovery_window_in_days = 30
+}
+
+resource "aws_secretsmanager_secret_version" "rds_credentials" {
+  secret_id = aws_secretsmanager_secret.rds_credentials.id
+  secret_string = jsonencode({
+    username = var.db_master_username
+    password = random_password.rds.result
+  })
 }
 
 resource "aws_secretsmanager_secret_rotation" "rds_rotation" {
