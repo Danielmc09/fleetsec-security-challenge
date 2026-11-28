@@ -9,16 +9,18 @@ env:
     failOnError: false
     failOnWarning: false
     progressToStdout: true
-  replacer:
-    - description: "Inyectar Bearer JWT autenticado en peticiones a la API"
-      enabled: true
-      matchType: REQ_HEADER
-      matchString: Authorization
-      matchRegex: false
-      replacement: "Bearer ${FLEETSEC_JWT_TOKEN}"
-      initiators: []
 
 jobs:
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: "Inyectar Bearer JWT autenticado en peticiones a la API"
+        matchType: req_header
+        matchString: Authorization
+        matchRegex: false
+        replacementString: "Bearer ${FLEETSEC_JWT_TOKEN}"
+        tokenProcessing: false
   - type: openapi
     parameters:
       apiUrl: http://127.0.0.1:8000/openapi.json
