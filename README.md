@@ -19,6 +19,23 @@ docker compose exec api python -m pytest -o cache_dir=/tmp/.pytest_cache -v
 - **Rama `main`:** Aplicación parcheada que supera los *quality gates* del pipeline.
 - **Rama `demo/vulnerable-poc`:** Estado vulnerable controlado para demostración de explotación y comparación vía `git diff demo/vulnerable-poc main`.
 
+### Atajos con `make`
+
+Hay un `Makefile` con los comandos más usados ya armados (`app/` y `tests/` están montados como volumen, así que cambiar de rama no requiere rebuild — solo reiniciar el contenedor):
+
+| Comando | Qué hace |
+|---|---|
+| `make up` | Levanta el stack (`docker compose up -d`) |
+| `make down` | Apaga el stack |
+| `make restart` | Reinicia la API para que tome el código de la rama actual |
+| `make build` | Reconstruye la imagen de la API (cuando cambian dependencias o el Dockerfile) |
+| `make logs` | Logs en vivo de la API |
+| `make sh` | Shell dentro del contenedor de la API |
+| `make test` | Corre las 27 pruebas automatizadas |
+| `make test-vulns` | Corre solo las pruebas de V-01 (SQLi) y V-12 (Command Injection) |
+| `make vuln` | Cambia a `demo/vulnerable-poc` y reinicia la API |
+| `make main` | Vuelve a `main` y reinicia la API |
+
 ---
 
 ## 2. Arquitectura de Seguridad (Estado Actual vs. Objetivo)
