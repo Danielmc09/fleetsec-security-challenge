@@ -41,6 +41,7 @@ Hay un `Makefile` con los comandos más usados ya armados (`app/` y `tests/` est
 ## 2. Arquitectura de Seguridad (Estado Actual vs. Objetivo)
 
 ```mermaid
+%%{init: {'flowchart': {'htmlLabels': false}}}%%
 flowchart LR
     subgraph ACTUAL["Estado Actual (Brechas + Incidente T+02:00)"]
         direction TB
@@ -51,13 +52,13 @@ flowchart LR
 
     subgraph OBJETIVO["Estado Objetivo (Arquitectura Endurecida FleetSec)"]
         direction TB
-        B1["Internet / Flota +60k + VPN Allowlist (Prio 0)"] --> B2["CloudFront + ALB + WAF v2<br/>BLOCK: SQLi/KnownBad · COUNT: Calibración<br/>Rate Limit /auth · Geo: CO/PE/US"]
-        B2 --> B3["VPC 3 Capas: Public -> App (ECS/API no-root) -> Data (NACLs)"]
+        B1["Internet / Flota +60k<br/>VPN Allowlist (Prio 0)"] --> B2["CloudFront + ALB + WAF v2<br/>BLOCK: SQLi/KnownBad · COUNT: Calibración<br/>Rate Limit /auth · Geo: CO/PE/US"]
+        B2 --> B3["VPC 3 Capas<br/>Public -> App (ECS no-root) -> Data (NACLs)"]
         B3 --> B4["RDS Multi-AZ Privado + KMS por servicio<br/>Secrets Manager (30d) + S3 WORM COMPLIANCE"]
-        B4 --> B5["Detección & IR<br/>CloudTrail · GuardDuty · Config · SecurityHub · Sigma"]
+        B4 --> B5["Detección & IR<br/>CloudTrail · GuardDuty · Config<br/>SecurityHub · Reglas Sigma"]
     end
 
-    ACTUAL ==>|"Hardening DevSecOps + Terraform + IR"| OBJETIVO
+    ACTUAL ==>|"Hardening DevSecOps<br/>Terraform + IR"| OBJETIVO
 ```
 
 - **Estado inicial / brecha detectada:** Telemetría de +60.000 vehículos sin programa de seguridad maduro, controles perimetrales/de red sin segmentación estricta y un incidente activo (`T+02:00`) con exfiltración de datos (~45.7 GB descargados / ~49 GB salientes hacia `185.220.101.22`), escalación en `svc-monitoring` e intento de `DeleteTrail`.
