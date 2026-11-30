@@ -32,6 +32,8 @@ fi
 
 sed "s|\${FLEETSEC_JWT_TOKEN}|${TOKEN}|g" .zap/zap-baseline-plan.yaml > "${OUT_DIR}/active-plan.yaml"
 
+SCAN_START_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
 echo "[*] Ejecutando OWASP ZAP Automation Framework..."
 set +e
 docker run --rm --network host \
@@ -45,6 +47,9 @@ if [ "$ZAP_RC" -ne 0 ] && [ "$ZAP_RC" -ne 2 ]; then
   echo "[-] ZAP falló con código de salida $ZAP_RC"
   exit "$ZAP_RC"
 fi
+
+echo "[*] Capturando tráfico real hacia la API durante el escaneo (access log de uvicorn) ..."
+docker compose logs api --no-color --since "$SCAN_START_TS" > "${OUT_DIR}/api-access.log" 2>&1 || true
 
 echo "[*] Evaluando severidades en zap-report.json..."
 python3 - << 'PYEOF'
@@ -92,16 +97,31 @@ else:
 
     patterns = {p: path_to_regex(p) for p in spec_paths}
 
-    # Universo de URIs vistas: todas las instancias de TODOS los riesgos
-    # (incluye Informational), ya que el passive scan de ZAP etiqueta con al
-    # menos una alerta informational casi toda respuesta -- es el proxy
-    # disponible sin exponer la API de ZAP para un log de tráfico completo.
+    # Universo de URIs vistas: tráfico REAL hacia la API durante el escaneo,
+    # leído del access log de uvicorn (docker compose logs api). Las alertas
+    # de ZAP subcuentan cobertura porque el passive scan solo marca una
+    # instancia cuando algo le llama la atención -- con los headers de
+    # seguridad de V-11 ya limpios, la mayoría de las respuestas no generan
+    # ninguna alerta aunque el endpoint sí fue ejercitado.
     seen_paths = set()
     for alert in alerts:
         for instance in alert.get("instances", []):
             uri = instance.get("uri", "")
             if uri:
                 seen_paths.add(urlparse(uri).path)
+
+    access_log_path = os.path.join("zap-reports", "api-access.log")
+    if os.path.exists(access_log_path):
+        request_line = re.compile(
+            r'"(?:GET|POST|PUT|DELETE|PATCH|OPTIONS|HEAD) (\S+) HTTP/'
+        )
+        with open(access_log_path, encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                match = request_line.search(line)
+                if match:
+                    seen_paths.add(urlparse(match.group(1)).path)
+    else:
+        print("[!] No se encontró api-access.log; cobertura basada solo en alertas de ZAP.")
 
     covered = {p for p, rx in patterns.items() if any(rx.match(sp) for sp in seen_paths)}
     total = len(spec_paths)
