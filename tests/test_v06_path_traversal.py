@@ -13,3 +13,15 @@ def test_v06_path_traversal_rejected():
         resp = client.get("/api/v1/reports/download", params={"file": "../../../../etc/passwd"})
         assert resp.status_code == 400, f"Path Traversal explotado: {resp.status_code} {resp.text[:150]}"
         assert "root:" not in resp.text
+
+def test_v06_null_byte_in_filename_rejected():
+    with TestClient(app) as client:
+        # Encontrado por ZAP: un byte nulo en el path rompe resolve()/lstat con ValueError no capturado (500)
+        resp = client.get("/api/v1/reports/download", params={"file": "trip\x00001.txt"})
+        assert resp.status_code == 400, f"Debe rechazar byte nulo, no romper con 500: {resp.status_code} {resp.text[:150]}"
+
+def test_v06_filename_too_long_rejected():
+    with TestClient(app) as client:
+        # Encontrado por ZAP: un nombre de archivo larguísimo rompe resolve()/is_file() con OSError no capturado (500)
+        resp = client.get("/api/v1/reports/download", params={"file": "a" * 1024})
+        assert resp.status_code == 400, f"Debe rechazar nombre inválido, no romper con 500: {resp.status_code} {resp.text[:150]}"

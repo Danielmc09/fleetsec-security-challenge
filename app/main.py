@@ -207,12 +207,17 @@ def register_user(body: RegisterUserRequest):
 @app.get("/api/v1/reports/download")
 def download_report(file: str = Query(..., description="Nombre del archivo de reporte")):
     base_dir = REPORTS_DIR.resolve()
-    target_path = (base_dir / file).resolve()
+    try:
+        target_path = (base_dir / file).resolve()
+        is_relative = target_path.is_relative_to(base_dir)
+        is_file = is_relative and target_path.is_file()
+    except (OSError, ValueError):
+        raise HTTPException(status_code=400, detail="Nombre de archivo inválido")
 
-    if not target_path.is_relative_to(base_dir):
+    if not is_relative:
         raise HTTPException(status_code=400, detail="Ruta de archivo inválida o fuera del directorio permitido")
 
-    if not target_path.is_file():
+    if not is_file:
         raise HTTPException(status_code=404, detail="Archivo no encontrado")
 
     return {"file": target_path.name, "content": target_path.read_text(encoding="utf-8", errors="ignore")}
