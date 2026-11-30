@@ -49,7 +49,13 @@ if [ "$ZAP_RC" -ne 0 ] && [ "$ZAP_RC" -ne 2 ]; then
 fi
 
 echo "[*] Capturando tráfico real hacia la API durante el escaneo (access log de uvicorn) ..."
-docker compose logs api --no-color --since "$SCAN_START_TS" > "${OUT_DIR}/api-access.log" 2>&1 || true
+API_PORT="${TARGET_URL##*:}"
+API_CONTAINER="$(docker ps -q --filter "publish=${API_PORT}" | head -n1)"
+if [ -n "$API_CONTAINER" ]; then
+  docker logs "$API_CONTAINER" --since "$SCAN_START_TS" > "${OUT_DIR}/api-access.log" 2>&1 || true
+else
+  echo "[!] No se encontró contenedor publicando el puerto ${API_PORT}."
+fi
 
 echo "[*] Evaluando severidades en zap-report.json..."
 python3 - << 'PYEOF'
