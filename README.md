@@ -2,7 +2,7 @@
 
 Repositorio de la prueba técnica para **Ingeniero de Ciberseguridad**. Implementa el endurecimiento integral de la plataforma de telemetría de flotas **FleetSec** (+60.000 vehículos, cumplimiento **Ley 1581 de 2012** e **ISO 27001:2022**).
 
-**Video de sustentación (YouTube No listado):** `[PENDIENTE - AGREGAR ENLACE AL FINALIZAR]`
+**Video de sustentación (YouTube No listado):** https://youtu.be/tHNjZTcwH3M
 
 ---
 
